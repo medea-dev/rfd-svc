@@ -23,7 +23,7 @@ const FIRST_CHILD_FLUSH = [
 const Body = ({ document }: { document: DocumentBlock }) => (
   <FootnotesProvider footnotes={document.footnotes}>
     <div
-      className={`prose dark:prose-invert max-w-full ${FIRST_CHILD_FLUSH}`}
+      className={`prose prose-zinc dark:prose-invert max-w-full ${FIRST_CHILD_FLUSH}`}
       id="content"
     >
       <Content blocks={document.blocks} />
