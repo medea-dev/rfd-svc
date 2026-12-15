@@ -7,7 +7,8 @@ export const api = defineWorker({
   compatibilityDate: '2026-12-08',
   compatibilityFlags: ['nodejs_compat'],
   entrypoint,
-  workersDev: false,
+  workersDev: true,
+  previewUrls: true,
   domains: [{ hostname: 'rfd.medea.systems', production: true, previews: false }],
   observability: {
     enabled: true,
