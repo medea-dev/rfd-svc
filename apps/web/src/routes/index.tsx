@@ -11,9 +11,15 @@ export const Route = createFileRoute('/')({
   pendingComponent: Pending,
   validateSearch: parseRfdSearch,
   loaderDeps: ({ search }) => search,
-  loader: ({ deps, context }) => context.queryClient.ensureQueryData(listRfdsOptions(deps)),
+  loader: ({ deps, context }) => context.queryClient.query({ ...listRfdsOptions(deps), staleTime: 'static' }),
   head: () => ({
-    meta: [{ title: m.page_index_head_title() }],
+    meta: [
+      { title: m.page_index_head_title() },
+      {
+        rel: 'canonical',
+        href: 'https://rfd.medea.systems',
+      },
+    ],
   }),
 });
 
