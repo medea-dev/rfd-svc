@@ -61,7 +61,10 @@ export const handleGithubWebhook = async (c: Context<{ Bindings: Env }>) => {
 
   const payload = await c.req.text();
   try {
-    await github.webhooks.verify(payload, signature);
+    if (!(await github.webhooks.verify(payload, signature))) {
+      console.error('Webhook signature invalid');
+      return c.json({ error: 'Webhook signature invalid' }, { status: 401 });
+    }
   } catch (error) {
     console.error('Webhook verification failed:', error);
     return c.json({ error: 'Webhook verification failed' }, { status: 401 });
