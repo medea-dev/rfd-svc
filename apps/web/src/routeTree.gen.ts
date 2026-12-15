@@ -8,103 +8,106 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root';
-import { Route as IndexRouteImport } from './routes/index';
-import { Route as RfdNumRouteImport } from './routes/rfd.$num';
-import { Route as RfdNumRawRouteImport } from './routes/rfd.$num.raw';
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as RfdNumRouteImport } from './routes/rfd.$num'
+import { Route as RfdNumRawRouteImport } from './routes/rfd.$num.raw'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const RfdNumRoute = RfdNumRouteImport.update({
   id: '/rfd/$num',
   path: '/rfd/$num',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const RfdNumRawRoute = RfdNumRawRouteImport.update({
   id: '/raw',
   path: '/raw',
   getParentRoute: () => RfdNumRoute,
-} as any);
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute;
-  '/rfd/$num': typeof RfdNumRouteWithChildren;
-  '/rfd/$num/raw': typeof RfdNumRawRoute;
+  '/': typeof IndexRoute
+  '/rfd/$num': typeof RfdNumRouteWithChildren
+  '/rfd/$num/raw': typeof RfdNumRawRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute;
-  '/rfd/$num': typeof RfdNumRouteWithChildren;
-  '/rfd/$num/raw': typeof RfdNumRawRoute;
+  '/': typeof IndexRoute
+  '/rfd/$num': typeof RfdNumRouteWithChildren
+  '/rfd/$num/raw': typeof RfdNumRawRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  '/': typeof IndexRoute;
-  '/rfd/$num': typeof RfdNumRouteWithChildren;
-  '/rfd/$num/raw': typeof RfdNumRawRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/rfd/$num': typeof RfdNumRouteWithChildren
+  '/rfd/$num/raw': typeof RfdNumRawRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/rfd/$num' | '/rfd/$num/raw';
-  fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/rfd/$num' | '/rfd/$num/raw';
-  id: '__root__' | '/' | '/rfd/$num' | '/rfd/$num/raw';
-  fileRoutesById: FileRoutesById;
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths: '/' | '/rfd/$num' | '/rfd/$num/raw'
+  fileRoutesByTo: FileRoutesByTo
+  to: '/' | '/rfd/$num' | '/rfd/$num/raw'
+  id: '__root__' | '/' | '/rfd/$num' | '/rfd/$num/raw'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
-  RfdNumRoute: typeof RfdNumRouteWithChildren;
+  IndexRoute: typeof IndexRoute
+  RfdNumRoute: typeof RfdNumRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': {
-      id: '/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof IndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rfd/$num': {
-      id: '/rfd/$num';
-      path: '/rfd/$num';
-      fullPath: '/rfd/$num';
-      preLoaderRoute: typeof RfdNumRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/rfd/$num'
+      path: '/rfd/$num'
+      fullPath: '/rfd/$num'
+      preLoaderRoute: typeof RfdNumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rfd/$num/raw': {
-      id: '/rfd/$num/raw';
-      path: '/raw';
-      fullPath: '/rfd/$num/raw';
-      preLoaderRoute: typeof RfdNumRawRouteImport;
-      parentRoute: typeof RfdNumRoute;
-    };
+      id: '/rfd/$num/raw'
+      path: '/raw'
+      fullPath: '/rfd/$num/raw'
+      preLoaderRoute: typeof RfdNumRawRouteImport
+      parentRoute: typeof RfdNumRoute
+    }
   }
 }
 
 interface RfdNumRouteChildren {
-  RfdNumRawRoute: typeof RfdNumRawRoute;
+  RfdNumRawRoute: typeof RfdNumRawRoute
 }
 
 const RfdNumRouteChildren: RfdNumRouteChildren = {
   RfdNumRawRoute: RfdNumRawRoute,
-};
+}
 
-const RfdNumRouteWithChildren = RfdNumRoute._addFileChildren(RfdNumRouteChildren);
+const RfdNumRouteWithChildren =
+  RfdNumRoute._addFileChildren(RfdNumRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   RfdNumRoute: RfdNumRouteWithChildren,
-};
-export const routeTree = rootRouteImport._addFileChildren(rootRouteChildren)._addFileTypes<FileRouteTypes>();
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
 
-import type { getRouter } from './router.tsx';
-import type { createStart } from '@tanstack/react-start';
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
 declare module '@tanstack/react-start' {
   interface Register {
-    ssr: true;
-    router: Awaited<ReturnType<typeof getRouter>>;
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
   }
 }
