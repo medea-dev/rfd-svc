@@ -1,11 +1,11 @@
 // Locale switcher refs:
 // - Paraglide docs: https://inlang.com/m/gerre34r/library-inlang-paraglideJs
 // - Router example: https://github.com/TanStack/router/tree/main/examples/react/i18n-paraglide#switching-locale
-import { getLocale, locales, setLocale } from '#/paraglide/runtime'
-import { m } from '#/paraglide/messages'
+import { getLocale, locales, setLocale } from '#/paraglide/runtime';
+import { m } from '#/paraglide/messages';
 
 export default function ParaglideLocaleSwitcher() {
-  const currentLocale = getLocale()
+  const currentLocale = getLocale();
 
   return (
     <div
@@ -17,11 +17,9 @@ export default function ParaglideLocaleSwitcher() {
       }}
       aria-label={m.language_label()}
     >
-      <span style={{ opacity: 0.85 }}>
-        {m.current_locale({ locale: currentLocale })}
-      </span>
+      <span style={{ opacity: 0.85 }}>{m.current_locale({ locale: currentLocale })}</span>
       <div style={{ display: 'flex', gap: '0.25rem' }}>
-        {locales.map((locale) => (
+        {locales.map(locale => (
           <button
             key={locale}
             onClick={() => setLocale(locale)}
@@ -42,5 +40,5 @@ export default function ParaglideLocaleSwitcher() {
         ))}
       </div>
     </div>
-  )
+  );
 }

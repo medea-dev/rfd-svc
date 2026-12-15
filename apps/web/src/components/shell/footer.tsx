@@ -1,13 +1,19 @@
-import { Button } from "#/components/ui/button";
-import { Separator } from "#/components/ui/separator";
-import { m } from "#/paraglide/messages";
-import { Link } from "@tanstack/react-router";
+import { Button } from '#/components/ui/button';
+import { Separator } from '#/components/ui/separator';
+import { m } from '#/paraglide/messages';
+import { Link } from '@tanstack/react-router';
 
 export const Footer = () => {
   return (
     <div className="flex flex-col items-center justify-center gap-6 px-4 py-12">
       <div className="flex flex-col items-center gap-2">
-        <Button variant="ghost" size="lg" className="h-8" render={<Link to="/" />} nativeButton={false}>
+        <Button
+          variant="ghost"
+          size="lg"
+          className="h-8"
+          render={<Link to="/" />}
+          nativeButton={false}
+        >
           <img
             src="/logotype-mixed-dark-text-32h.png"
             width={93}
@@ -22,7 +28,10 @@ export const Footer = () => {
             alt={m.shell_header_logo_alt()}
             className="dark:inline-flex hidden h-6 w-auto"
           />
-          <Separator orientation="vertical" className="h-6 my-auto" />
+          <Separator
+            orientation="vertical"
+            className="h-6 my-auto"
+          />
           <span className="text-display">{m.shell_header_logo_title()}</span>
         </Button>
       </div>

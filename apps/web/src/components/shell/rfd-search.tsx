@@ -1,5 +1,3 @@
 export const RfdSearch = () => {
-  return (
-    <span>RS</span>
-  );
-}
+  return <span>RS</span>;
+};

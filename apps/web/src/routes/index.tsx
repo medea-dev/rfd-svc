@@ -1,13 +1,13 @@
-import { Shell } from '#/components/shell'
-import { m } from '#/paraglide/messages'
-import { createFileRoute } from '@tanstack/react-router'
+import { Shell } from '#/components/shell';
+import { m } from '#/paraglide/messages';
+import { createFileRoute } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/')({
   component: Home,
   head: () => ({
     meta: [{ title: m.page_index_head_title() }],
   }),
-})
+});
 
 function Home() {
   return (
@@ -19,5 +19,5 @@ function Home() {
         </p>
       </div>
     </Shell>
-  )
+  );
 }
