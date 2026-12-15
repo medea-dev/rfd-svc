@@ -19,8 +19,13 @@ run = "exec mise run //apps/api:dev --port $API_PORT"
 port = { auto = true, base = 3000 }
 ready_cmd = "curl -fsS http://127.0.0.1:$API_PORT"
 
+[daemons.web]
+run = "exec mise run //apps/web:dev --port $WEB_PORT"
+port = { auto = true, base = 4000 }
+ready_cmd = "curl -fsS http://127.0.0.1:$WEB_PORT"
+
 [monorepo]
-config_roots = ["apps/api", "apps/processor", "libs/db", "libs/jobs", "libs/librfd", "libs/types"]
+config_roots = ["apps/api", "apps/processor", "apps/web", "libs/db", "libs/jobs", "libs/librfd", "libs/types"]
 
 [task_templates."dev:vite"]
 usage = '''
