@@ -8,7 +8,8 @@ export const RfdBodyToc = ({ doc }: RfdBodyTocProps) => {
   return (
     <nav
       aria-label="Contents"
-      className="hidden xl:flex xl:col-start-10 xl:col-span-3 xl:row-start-1 self-start sticky top-8 flex-col gap-4 print:hidden"
+      data-toc-scroll
+      className="hidden xl:flex xl:col-start-10 xl:col-span-3 xl:row-start-1 self-start sticky top-8 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain flex-col gap-4 print:hidden"
     >
       <ul>
         {doc.sections.map((section, idx) => (

@@ -64,14 +64,33 @@ export const ScrollSpy = ({ children }: { children: ReactNode }) => {
       return null;
     };
 
+    /**
+     * Scrolls the TOC's own scroll container (`data-toc-scroll`) just enough
+     * to show the entry. Not `scrollIntoView`, which would scroll the window
+     * too and fight the reader.
+     */
+    const reveal = (entry: HTMLElement) => {
+      const box = entry.closest<HTMLElement>('[data-toc-scroll]');
+      if (!box || box.scrollHeight <= box.clientHeight) return;
+      const margin = 32;
+      const { top: boxTop, bottom: boxBottom } = box.getBoundingClientRect();
+      const { top, bottom } = entry.getBoundingClientRect();
+      let delta = 0;
+      if (top - margin < boxTop) delta = top - margin - boxTop;
+      else if (bottom + margin > boxBottom) delta = bottom + margin - boxBottom;
+      if (delta) box.scrollBy({ top: delta, behavior: 'smooth' });
+    };
+
     const update = () => {
       frame = 0;
       const id = currentId();
       if (id === current) return;
       current = id;
-      for (const entry of root.querySelectorAll('[data-toc-id]')) {
-        if (entry.getAttribute('data-toc-id') === id) entry.setAttribute('aria-current', 'location');
-        else entry.removeAttribute('aria-current');
+      for (const entry of root.querySelectorAll<HTMLElement>('[data-toc-id]')) {
+        if (entry.getAttribute('data-toc-id') === id) {
+          entry.setAttribute('aria-current', 'location');
+          reveal(entry);
+        } else entry.removeAttribute('aria-current');
       }
     };
     // At most once a frame, however fast the scroll events come.

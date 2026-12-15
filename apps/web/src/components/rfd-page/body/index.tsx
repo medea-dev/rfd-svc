@@ -1,4 +1,6 @@
 import { Asciidoc, Content, type DocumentBlock } from '@oxide/react-asciidoc';
+import { AdocAnchor } from './anchor';
+import { AdocFootnote, FootnotesProvider, RfdFootnotes } from './footnotes';
 import { AdocTable } from './table';
 
 export type RfdBodyProps = {
@@ -19,12 +21,15 @@ const FIRST_CHILD_FLUSH = [
 ].join(' ');
 
 const Body = ({ document }: { document: DocumentBlock }) => (
-  <div
-    className={`prose max-w-full ${FIRST_CHILD_FLUSH}`}
-    id="content"
-  >
-    <Content blocks={document.blocks} />
-  </div>
+  <FootnotesProvider footnotes={document.footnotes}>
+    <div
+      className={`prose max-w-full ${FIRST_CHILD_FLUSH}`}
+      id="content"
+    >
+      <Content blocks={document.blocks} />
+      {!('nofootnotes' in document.attributes) && <RfdFootnotes footnotes={document.footnotes} />}
+    </div>
+  </FootnotesProvider>
 );
 
 export const RfdBody = ({ doc }: RfdBodyProps) => {
@@ -36,6 +41,10 @@ export const RfdBody = ({ doc }: RfdBodyProps) => {
           customDocument: Body,
           overrides: {
             table: AdocTable,
+          },
+          inlineOverrides: {
+            anchor: AdocAnchor,
+            footnote: AdocFootnote,
           },
         }}
       />
