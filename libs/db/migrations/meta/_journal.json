@@ -15,6 +15,13 @@
       "when": 1797363982221,
       "tag": "0001_revision_ref",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797365308942,
+      "tag": "0002_revision_assets",
+      "breakpoints": true
     }
   ]
 }

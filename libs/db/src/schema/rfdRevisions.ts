@@ -29,8 +29,17 @@ export const rfdRevision = sqliteTable(
      * Null if preparing failed.
      */
     document: text(),
-    /** Git blob sha of the RFD document, with its includes expanded. */
+    /**
+     * The revision's identity: the git blob sha of the RFD document with its includes
+     * expanded, or, if its directory has images, a hash of that and of `assets`, so a
+     * changed image is a new revision too.
+     */
     sha: text().notNull(),
+    /**
+     * The images mirrored from the RFD's directory: path within it → git blob sha, the
+     * file's key in the assets bucket. Null if there are none.
+     */
+    assets: text({ mode: 'json' }).$type<Record<string, string>>(),
     /** The commit the revision was last seen at (see `ref`). */
     commitSha: text().notNull(),
     /** `commitSha`'s committer date, as a UTC ISO string so it sorts as text. */

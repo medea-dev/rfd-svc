@@ -151,6 +151,15 @@ export async function getRfd(db: Database, number: number): Promise<RfdWithRaw |
 /** newest first; ties broken the same way as the current revision. */
 const newestFirst = [desc(rfdRevision.committedAt), desc(rfdRevision.createdAt), desc(rfdRevision.id)];
 
+/** the revisions `spec` names, newest first (see `getRfdRevision`). */
+const revisionsMatching = (spec: RevSpec) =>
+  spec.kind === 'published'
+    ? eq(rfdRevision.ref, PUBLISHED_REF)
+    : spec.kind === 'pr'
+      ? eq(rfdRevision.ref, previewRef(spec.pr))
+      : // the prefix is validated as hex, so it can't carry `like` wildcards.
+        sql`${rfdRevision.sha} like ${`${spec.prefix}%`}`;
+
 /**
  * an rfd at the revision `spec` names, with its raw content: the newest published one,
  * the newest preview from a pull request, or the one whose sha starts with a prefix.
@@ -162,14 +171,7 @@ export async function getRfdRevision(
   number: number,
   spec: RevSpec,
 ): Promise<RfdWithRaw | 'ambiguous' | undefined> {
-  const condition =
-    spec.kind === 'published'
-      ? eq(rfdRevision.ref, PUBLISHED_REF)
-      : spec.kind === 'pr'
-        ? eq(rfdRevision.ref, previewRef(spec.pr))
-        : // the prefix is validated as hex, so it can't carry `like` wildcards.
-          sql`${rfdRevision.sha} like ${`${spec.prefix}%`}`;
-
+  const condition = revisionsMatching(spec);
   const rows = await db
     .select({ ...rfdFields, content: rfdRevision.content })
     .from(rfd)
@@ -179,6 +181,29 @@ export async function getRfdRevision(
     .limit(2);
   if (spec.kind === 'sha' && rows.length > 1) return 'ambiguous';
   return rows[0] && toRfd(rows[0]);
+}
+
+/**
+ * the assets bucket key of a file in the revision `spec` names, by its path within the
+ * rfd's directory. undefined if there's no such revision or file.
+ */
+export async function getRevisionAsset(
+  db: Database,
+  number: number,
+  spec: RevSpec,
+  path: string,
+): Promise<string | 'ambiguous' | undefined> {
+  const rows = await db
+    .select({ assets: rfdRevision.assets })
+    .from(rfd)
+    .innerJoin(rfdRevision, eq(rfdRevision.rfdId, rfd.id))
+    .where(and(eq(rfd.number, number), revisionsMatching(spec)))
+    .orderBy(...newestFirst)
+    .limit(2);
+  if (spec.kind === 'sha' && rows.length > 1) return 'ambiguous';
+  // own properties only: a path like `__proto__` mustn't resolve to anything.
+  const assets = rows[0]?.assets;
+  return assets && Object.hasOwn(assets, path) ? assets[path] : undefined;
 }
 
 /** every revision of an rfd, newest first, or undefined if there's no such rfd. */

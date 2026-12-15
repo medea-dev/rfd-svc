@@ -1,5 +1,13 @@
-import { createDb, getRfd, getRfdRevision, listRevisions, listRfds } from '@medea/rfd-db';
-import { parseRev, RFD_SORTS, SORT_DIRS, type RfdFilters } from '@medea/rfd-types';
+import { createDb, getRevisionAsset, getRfd, getRfdRevision, listRevisions, listRfds } from '@medea/rfd-db';
+import {
+  ASSET_HEADERS,
+  assetType,
+  normaliseRelativePath,
+  parseRev,
+  RFD_SORTS,
+  SORT_DIRS,
+  type RfdFilters,
+} from '@medea/rfd-types';
 import { Context } from 'hono';
 import { z } from 'zod';
 
@@ -99,4 +107,28 @@ export const handleGetRevision = async (c: Context<{ Bindings: Env }>) => {
 export const handleRawRevision = async (c: Context<{ Bindings: Env }>) => {
   const rfd = await findRevision(c);
   return rfd instanceof Response ? rfd : c.text(rfd.content ?? 'No content available');
+};
+
+/** A file from an RFD's directory, at a revision: `GET /rfds/:num/revisions/:rev/files/<path>`. */
+export const handleRevisionFile = async (c: Context<{ Bindings: Env }>) => {
+  const rfdNum = parseInt(c.req.param('num')!);
+  const spec = parseRev(c.req.param('rev')!);
+  const path = normaliseRelativePath(c.req.param('path') ?? '');
+  const type = path ? assetType(path) : undefined;
+  if (isNaN(rfdNum) || !spec || !path || !type) {
+    return c.json({ error: 'Not found' }, 404);
+  }
+
+  const key = await getRevisionAsset(createDb(c.env.DB), rfdNum, spec, path);
+  if (key === 'ambiguous') {
+    return c.json({ error: 'Revision prefix matches more than one revision' }, 409);
+  }
+  const object = key && (await c.env.ASSETS.get(`assets/${key}`));
+  if (!object) {
+    return c.json({ error: 'Not found' }, 404);
+  }
+
+  return new Response(object.body, {
+    headers: { ...ASSET_HEADERS, 'Content-Type': type, 'Content-Length': String(object.size), ETag: `"${key}"` },
+  });
 };

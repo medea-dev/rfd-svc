@@ -1,6 +1,6 @@
 import type { Job } from '@medea/rfd-jobs';
 import { D1_DATABASE } from '@medea/rfd-db/resources';
-import { JOBS_QUEUE } from '@medea/rfd-jobs/resources';
+import { DOCS_BUCKET, JOBS_QUEUE } from '@medea/rfd-jobs/resources';
 import { bindings, defineConfig, defineWorker } from 'cf/config';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
@@ -17,6 +17,8 @@ export const api = defineWorker({
   },
   env: {
     DB: bindings.d1(D1_DATABASE),
+    /** Images mirrored from RFD directories, at `assets/<git blob sha>`. */
+    ASSETS: bindings.r2({ name: DOCS_BUCKET }),
     JOBS: bindings.queue<Job>({ name: JOBS_QUEUE }),
     GITHUB_APP_ID: bindings.secret(),
     GITHUB_APP_PRIVATE_KEY: bindings.secret(),

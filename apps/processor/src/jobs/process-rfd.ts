@@ -4,6 +4,7 @@ import { getGithub } from '../github.ts';
 import { PUBLISHED_REF, type RfdAuthor } from '@medea/rfd-types';
 import { getAttr, getAuthorLine, getTitle, getTitleLine, parseAuthors, parseLabels } from '@medea/librfd';
 import { createDb, deletePreviews, deleteRfd, upsertRfd } from '@medea/rfd-db';
+import { mirrorAssets, revisionSha } from '../assets.ts';
 import { expandIncludes, type ReadFile } from '../includes.ts';
 
 /** The RFD document, inside its `rfd/NNNN` directory. Markdown RFDs aren't supported. */
@@ -46,6 +47,14 @@ export async function processRfd(job: JobOf<'process-rfd'>, env: Env) {
     return;
   }
 
+  // mirrored before the revision is stored, so a stored revision never names a missing file.
+  const assets = await mirrorAssets(octokit, env.ASSETS, {
+    owner: job.owner,
+    repo: job.repository,
+    ref: job.sha,
+    dir: rfdDir(job.rfd),
+  });
+
   const parsed = parseRfd(rfd.content);
   const storedId = await upsertRfd(db, {
     number: job.rfd,
@@ -53,7 +62,8 @@ export async function processRfd(job: JobOf<'process-rfd'>, env: Env) {
     labels: parsed.labels,
     revision: {
       ref,
-      sha: rfd.blobSha,
+      sha: await revisionSha(rfd.blobSha, assets),
+      assets: Object.keys(assets).length > 0 ? assets : null,
       title: parsed.title,
       discussion: parsed.discussion,
       state: parsed.state,

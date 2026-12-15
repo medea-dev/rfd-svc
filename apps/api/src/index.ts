@@ -7,6 +7,7 @@ import {
   handleListRfds,
   handleRawRevision,
   handleRawRfd,
+  handleRevisionFile,
 } from './endpoints';
 import { cors } from 'hono/cors';
 
@@ -41,5 +42,6 @@ app.get('/rfds/:num/raw', handleRawRfd);
 app.get('/rfds/:num/revisions', handleListRevisions);
 app.get('/rfds/:num/revisions/:rev', handleGetRevision);
 app.get('/rfds/:num/revisions/:rev/raw', handleRawRevision);
+app.get('/rfds/:num/revisions/:rev/files/:path{.+}', handleRevisionFile);
 
 export default app;
