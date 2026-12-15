@@ -47,16 +47,16 @@ github.webhooks.on('push', async ({ id, payload }) => {
 export const handleGithubWebhook = async (c: Context<{ Bindings: Env }>) => {
   const deliveryId = c.req.header('x-github-delivery');
   if (!deliveryId) {
-    return c.json({ error: 'Missing x-github-delivery header' }, { status: 429 });
+    return c.json({ error: 'Missing x-github-delivery header' }, { status: 400 });
   }
   const eventName = c.req.header('x-github-event') as EmitterWebhookEvent['name'] | null;
   if (!eventName) {
-    return c.json({ error: 'Missing x-github-event header' }, { status: 429 });
+    return c.json({ error: 'Missing x-github-event header' }, { status: 400 });
   }
 
   const signature = c.req.header('x-hub-signature-256');
   if (!signature) {
-    return c.json({ error: 'Missing x-hub-signature-256 header' }, { status: 429 });
+    return c.json({ error: 'Missing x-hub-signature-256 header' }, { status: 400 });
   }
 
   const payload = await c.req.text();
