@@ -1,0 +1,29 @@
+{
+  "name": "@medea/rfd-db",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts",
+    "./resources": "./src/resources.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check",
+    "db:migrate": "cf d1 migrations apply $(node -p \"require('./src/resources.ts').D1_DATABASE.id\") --local --persist-to ../../.cloudflare/state",
+    "db:migrate:remote": "cf d1 migrations apply $(node -p \"require('./src/resources.ts').D1_DATABASE.id\")"
+  },
+  "dependencies": {
+    "@medea/rfd-types": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "ulid": "^3.0.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261211.1",
+    "@medea/tsconfig": "workspace:*",
+    "cf": "^1.0.0-rc.9",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^7.0.2"
+  }
+}

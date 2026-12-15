@@ -1,0 +1,4 @@
+{
+  "extends": "@medea/tsconfig/hono.json",
+  "include": ["src", "cloudflare.config.ts", ".cloudflare/types"]
+}

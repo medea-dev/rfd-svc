@@ -1,0 +1,113 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+  pull_request:
+    branches:
+      - main
+  merge_group:
+  workflow_dispatch:
+
+env:
+  MISE_TASK_RUN_AUTO_INSTALL: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  workflow-lint:
+    name: Workflow Lint
+    if: >-
+      ${{ !(startsWith(github.head_ref, 'release-please--')
+      && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint workflows
+        uses: bitshift-systems/.github/actions/workflow-lint@a873c98baeea43f21c2de91bdeb6cd24e13022e3 # workflow-lint-v2.0.0
+
+  check:
+    name: Check
+    if: >-
+      ${{ !(startsWith(github.head_ref, 'release-please--')
+      && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Repo
+        uses: bitshift-systems/.github/actions/setup-repo@a0aab65f0651370a9be252117577556a9ee67bab # setup-repo-v2.2.1
+        with:
+          cache-key: check
+          install-args: pnpm node hk
+
+      - name: Install PNPM dependencies
+        id: install
+        run: pnpm ci
+
+      - name: Lint & format
+        run: hk check --all
+
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: mise run '//...:typecheck'
+
+      - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: mise run '//...:build'
+
+      - name: Check migrations
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: mise run //libs/db:db:check
+
+      - name: Generate migrations
+        id: generate
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: mise run //libs/db:db:generate
+
+      - name: Check for migration drift
+        if: ${{ !cancelled() && steps.generate.outcome == 'success' }}
+        run: git diff --exit-code -- libs/db/migrations && test -z "$(git status --porcelain libs/db/migrations)"
+
+  status:
+    if: ${{ !cancelled() }}
+    name: Build Success
+    needs:
+      - workflow-lint
+      - check
+    runs-on: ubuntu-26.04
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Any jobs failed or cancelled?
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
+
+      - name: All jobs passed or skipped
+        if: ${{ !(contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: echo "All jobs passed or skipped" && echo "$RESULTS"

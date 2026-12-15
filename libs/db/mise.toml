@@ -1,0 +1,26 @@
+[tasks.typecheck]
+extends = "typecheck"
+
+[tasks.lint]
+extends = "lint"
+
+[tasks.fmt]
+extends = "fmt"
+
+[tasks.fmt-check]
+extends = "fmt-check"
+
+[tasks."db:generate"]
+description = "generate a sql migration from schema changes"
+run = "pnpm run db:generate"
+
+[tasks."db:check"]
+run = "pnpm run db:check"
+
+[tasks."db:migrate"]
+description = "apply D1 migrations to the shared local state"
+run = "pnpm run db:migrate"
+
+[tasks."db:migrate:remote"]
+description = "apply D1 migrations to the deployed database"
+run = "pnpm run db:migrate:remote"

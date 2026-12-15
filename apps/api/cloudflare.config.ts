@@ -1,0 +1,18 @@
+import type { Job } from '@medea/rfd-jobs';
+import { D1_DATABASE } from '@medea/rfd-db/resources';
+import { JOBS_QUEUE } from '@medea/rfd-jobs/resources';
+import { bindings, defineConfig, defineWorker } from 'cf/config';
+import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
+
+/** exported so other workers (e.g. web) can bind to it with typed RPC. */
+export const api = defineWorker({
+  name: 'medea-rfd-api',
+  compatibilityDate: '2026-12-08',
+  entrypoint,
+  env: {
+    DB: bindings.d1(D1_DATABASE),
+    JOBS: bindings.queue<Job>({ name: JOBS_QUEUE }),
+  },
+});
+
+export default defineConfig({ worker: api });

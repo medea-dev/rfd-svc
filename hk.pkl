@@ -1,0 +1,54 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+local api = new Group {
+  dir = "apps/api"
+  steps {
+    ["oxfmt"] = (Builtins.oxfmt) {
+      batch = true
+    }
+    ["oxlint"] = (Builtins.ox_lint) {
+      batch = true
+    }
+  }
+}
+
+local processor = (api) {
+  dir = "apps/processor"
+}
+
+local db = (api) {
+  dir = "libs/db"
+}
+
+local jobs = (api) {
+  dir = "libs/jobs"
+}
+
+local types = (api) {
+  dir = "libs/types"
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps {
+      ["api"] = api
+      ["processor"] = processor
+      ["db"] = db
+      ["jobs"] = jobs
+      ["types"] = types
+    }
+  }
+
+  ["check"] {
+    steps {
+      ["api"] = api
+      ["processor"] = processor
+      ["db"] = db
+      ["jobs"] = jobs
+      ["types"] = types
+    }
+  }
+}

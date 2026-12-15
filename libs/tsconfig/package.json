@@ -1,0 +1,13 @@
+{
+  "name": "@medea/tsconfig",
+  "private": true,
+  "files": [
+    "base.json",
+    "hono.json"
+  ],
+  "type": "module",
+  "exports": {
+    "./base.json": "./base.json",
+    "./hono.json": "./hono.json"
+  }
+}

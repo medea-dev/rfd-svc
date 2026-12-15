@@ -1,0 +1,25 @@
+{
+  "name": "@medea/rfd-api",
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "typecheck": "cf workers types && tsc"
+  },
+  "dependencies": {
+    "@medea/rfd-db": "workspace:*",
+    "@medea/rfd-jobs": "workspace:*",
+    "@medea/rfd-types": "workspace:*",
+    "hono": "^5.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0-rc.10",
+    "@hono/cli": "^1.0.0",
+    "@medea/rfd-processor": "workspace:*",
+    "@medea/tsconfig": "workspace:*",
+    "cf": "^1.0.0-rc.9",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "workspaces": [
+    "apps/*",
+    "libs/*"
+  ],
+  "devDependencies": {
+    "cf": "^1.1.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0"
+  }
+}

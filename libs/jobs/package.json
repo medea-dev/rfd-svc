@@ -1,0 +1,16 @@
+{
+  "name": "@medea/rfd-jobs",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./resources": "./src/resources.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@medea/tsconfig": "workspace:*",
+    "typescript": "^7.0.2"
+  }
+}
