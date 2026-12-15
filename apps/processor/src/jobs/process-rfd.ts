@@ -5,6 +5,8 @@ import { getAttr, getAuthorLine, getTitle, getTitleLine, parseAuthors, parseLabe
 import { createDb, upsertRfd } from '@medea/rfd-db';
 
 const RFD_FILES = ['README.adoc', 'README.md'];
+/** `include::path[]` on its own line. `matchAll` copies the regex, so the shared `lastIndex` is never an issue. */
+const INCLUDE_REGEX = /^include::(.+?)\[[^\]]*\]\s*$/gm;
 
 export async function processRfd(job: JobOf<'process-rfd'>, env: Env) {
   const db = createDb(env.DB);
@@ -43,6 +45,19 @@ export const rfdDir = (rfd: number) => `rfd/${String(rfd).padStart(4, '0')}`;
 const decodeBase64 = (b64: string) =>
   new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
 
+const gitBlobSha = async (content: string) => {
+  const body = new TextEncoder().encode(content);
+  const header = new TextEncoder().encode(`blob ${body.byteLength}\0`);
+  const blob = new Uint8Array(header.byteLength + body.byteLength);
+
+  blob.set(header);
+  blob.set(body, header.byteLength);
+
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', blob));
+
+  return Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
+};
+
 const isNotFound = (err: unknown) => typeof err === 'object' && err !== null && 'status' in err && err.status === 404;
 
 const fetchRfd = async (job: JobOf<'process-rfd'>, env: Env) => {
@@ -67,11 +82,37 @@ const fetchRfd = async (job: JobOf<'process-rfd'>, env: Env) => {
       if (Array.isArray(data) || data.type !== 'file') {
         continue;
       }
+
+      let content = decodeBase64(data.content);
+      let included = false;
+      // Iterates the original text: reassigning `content` below doesn't affect it.
+      for (const [directive, target] of content.matchAll(INCLUDE_REGEX)) {
+        console.log(`Processing include: ${target}`);
+
+        const { data: include } = await octokit.rest.repos.getContent({
+          owner,
+          repo: repository,
+          path: `${rfdDir(job.rfd)}/${target}`,
+          ref: sha,
+        });
+
+        if (Array.isArray(include) || include.type !== 'file') {
+          console.warn(`Include ${target} was not a file.`);
+          continue;
+        }
+
+        // A function, so `$&`/`$1` in the included text aren't treated as replacement patterns.
+        content = content.replace(directive, () => decodeBase64(include.content));
+        included = true;
+      }
+
       return {
         kind: 'found',
         path,
-        blobSha: data.sha,
-        content: decodeBase64(data.content),
+        // The revision is deduped on this sha, so it must change when an include does. With nothing
+        // included, keep GitHub's: it's the same value, without the decode/re-encode round trip.
+        blobSha: included ? await gitBlobSha(content) : data.sha,
+        content: content,
       };
     } catch (err: any) {
       if (!isNotFound(err)) throw err;
