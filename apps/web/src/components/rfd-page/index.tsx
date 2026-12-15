@@ -12,7 +12,7 @@ export type RfdPageProps = {
 
 export const RfdPage = ({ rfd, doc }: RfdPageProps) => {
   return (
-    <div className="mt-12 md:mt-16 relative pb-20 print:mt-0 w-full">
+    <div className="mt-12 md:mt-16 relative pb-0 print:mt-0 w-full">
       <RfdHeader rfd={rfd} />
       <article className="w-full md:px-10 px-5">
         <div className="max-w-screen-xl m-auto md:gap-6 grid grid-cols-12 gap-4 py-12">

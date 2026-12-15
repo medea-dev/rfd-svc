@@ -1,6 +1,5 @@
 import { Asciidoc, Content, type DocumentBlock } from '@oxide/react-asciidoc';
 import { AdocTable } from './table';
-import './body.css';
 
 export type RfdBodyProps = {
   doc: DocumentBlock;
@@ -8,8 +7,22 @@ export type RfdBodyProps = {
 
 // The page renders the title, authors and state itself, so swap the built-in
 // document shell (header, TOC) for just the body.
+//
+// prose only zeroes the top margin of its direct first child, but oxide wraps
+// each block (`#preamble > .sectionbody > .paragraph > p`, `.sect1 > h2`), so
+// clear it down the first-child chain as deep as that nesting goes.
+const FIRST_CHILD_FLUSH = [
+  '[&>:first-child]:mt-0',
+  '[&>:first-child>:first-child]:mt-0',
+  '[&>:first-child>:first-child>:first-child]:mt-0',
+  '[&>:first-child>:first-child>:first-child>:first-child]:mt-0',
+].join(' ');
+
 const Body = ({ document }: { document: DocumentBlock }) => (
-  <div id="content">
+  <div
+    className={`prose max-w-full ${FIRST_CHILD_FLUSH}`}
+    id="content"
+  >
     <Content blocks={document.blocks} />
   </div>
 );

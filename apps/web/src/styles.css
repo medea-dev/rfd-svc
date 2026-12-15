@@ -2,6 +2,8 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
+@plugin '@tailwindcss/typography';
+
 @import '@fontsource/red-hat-display';
 @import '@fontsource/red-hat-display/600';
 @import '@fontsource/red-hat-display/700';
