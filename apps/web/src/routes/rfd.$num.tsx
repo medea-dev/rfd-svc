@@ -14,6 +14,9 @@ export const Route = createFileRoute('/rfd/$num')({
     const doc = prepareDocument(await load(rfd.content ?? '', { safe: 'safe', backend: 'html5' }));
     return { rfd, doc };
   },
+  head: ({ loaderData }) => ({
+    meta: [{ title: `RFD ${loaderData?.rfd.rfdNumber}: ${loaderData?.rfd.title}` }],
+  }),
 });
 
 function RouteComponent() {
