@@ -8,7 +8,7 @@ export const api = defineWorker({
   compatibilityFlags: ['nodejs_compat'],
   entrypoint,
   workersDev: false,
-  domains: [{ hostname: 'rfd-api.medea.systems', production: true, previews: false }],
+  domains: [{ hostname: 'rfd.medea.systems', production: true, previews: false }],
   observability: {
     enabled: true,
     logs: { enabled: true, invocationLogs: true },
