@@ -2,6 +2,7 @@ import asciidoctor from '@asciidoctor/core';
 import { prepareDocument } from '@oxide/react-asciidoc';
 import { createServerFn } from '@tanstack/react-start';
 import { fetchRfd } from '#/lib/queries/rfds';
+import { sanitiseDocument } from '#/lib/server/sanitise';
 
 // asciidoctor.js is ~1.7 MB of transpiled ruby. it must only ever be imported
 // from server function handlers so the client bundle never sees it.
@@ -33,8 +34,12 @@ export const getRfdDocument = createServerFn({ method: 'GET' })
   .handler(async ({ data: num }) => {
     const rfd = await fetchRfd(num);
     if (rfd === null) return null;
-    const doc = deOpal(prepareDocument(ad.load(rfd.content ?? '', { safe: 'safe', backend: 'html5' }))) as ReturnType<
-      typeof prepareDocument
-    >;
+    // RFDs are untrusted, so the document is sanitised before it's rendered (see sanitise.ts).
+    // `secure` also stops asciidoctor reading includes or files itself: the processor resolves includes.
+    const doc = sanitiseDocument(
+      deOpal(prepareDocument(ad.load(rfd.content ?? '', { safe: 'secure', backend: 'html5' }))) as ReturnType<
+        typeof prepareDocument
+      >,
+    );
     return { rfd, doc };
   });
