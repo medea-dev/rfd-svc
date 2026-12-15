@@ -41,14 +41,24 @@ export const Route = createFileRoute('/rfd/$num')({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: loaderData ? `RFD ${loaderData?.rfd.rfdNumber}: ${loaderData?.rfd.title}` : 'Medea' },
+      {
+        title: loaderData ? `RFD ${loaderData?.rfd.rfdNumber}: ${loaderData?.rfd.title}` : 'Medea',
+      },
       {
         rel: 'canonical',
-        href: 'https://rfd.medea.systems/rfd/' + loaderData ? loaderData?.rfd.rfdNumber : '0000',
+        href: 'https://rfd.medea.systems/rfd/' + (loaderData ? loaderData?.rfd.rfdNumber : '0000'),
       },
       {
         property: 'og:title',
-        content: loaderData ? `RFD ${loaderData?.rfd.rfdNumber}: ${loaderData?.rfd.title}` : 'Medea RFD',
+        content: loaderData ? `RFD ${loaderData?.rfd.rfdNumber}: ${loaderData?.rfd.title} | Medea RFDs` : 'Medea RFD',
+      },
+      {
+        property: 'og:url',
+        content: 'https://rfd.medea.systems/rfd/' + (loaderData ? loaderData?.rfd.rfdNumber : '0000'),
+      },
+      {
+        property: 'og:type',
+        content: 'article',
       },
     ],
   }),
