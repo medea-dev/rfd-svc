@@ -35,6 +35,11 @@ github.webhooks.on('push', async ({ id, payload }) => {
         }) as MessageSendRequest<ProcessRfdJob>,
     );
 
+  if (jobs.length === 0) {
+    console.log(`No RFDs affected for deliveryId=${id}`);
+    return;
+  }
+
   await env.JOBS.sendBatch(jobs);
   console.log(`Enqueued ${jobs.length} jobs for deliveryId=${id}`, { jobs });
 });
@@ -62,11 +67,17 @@ export const handleGithubWebhook = async (c: Context<{ Bindings: Env }>) => {
     return c.json({ error: 'Webhook verification failed' }, { status: 401 });
   }
 
-  github.webhooks.receive({
-    id: deliveryId,
-    name: eventName,
-    payload: JSON.parse(payload),
-  } as EmitterWebhookEvent);
+  // workers cancel anything still pending once the response is sent, so the handlers
+  // (and their queue sends) must be kept alive with waitUntil.
+  c.executionCtx.waitUntil(
+    github.webhooks
+      .receive({
+        id: deliveryId,
+        name: eventName,
+        payload: JSON.parse(payload),
+      } as EmitterWebhookEvent)
+      .catch(error => console.error(`Webhook handling failed for deliveryId=${deliveryId}:`, error)),
+  );
 
   return c.json({ ok: true }, { status: 202 });
 };
