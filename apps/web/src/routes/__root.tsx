@@ -55,6 +55,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         href: '/favicon.svg',
         type: 'image/svg+xml',
       },
+      {
+        property: 'og:site_name',
+        content: 'Medea RFDs',
+      },
     ],
   }),
   shellComponent: RootDocument,
