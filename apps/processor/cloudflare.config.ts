@@ -8,6 +8,10 @@ export const processor = defineWorker({
   name: 'medea-rfd-processor',
   compatibilityDate: '2026-12-08',
   entrypoint,
+  observability: {
+    enabled: true,
+    logs: { enabled: true, invocationLogs: true },
+  },
   env: {
     DB: bindings.d1(D1_DATABASE),
     GITHUB_APP_ID: bindings.secret(),

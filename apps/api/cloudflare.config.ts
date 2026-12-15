@@ -9,6 +9,10 @@ export const api = defineWorker({
   name: 'medea-rfd-api',
   compatibilityDate: '2026-12-08',
   entrypoint,
+  observability: {
+    enabled: true,
+    logs: { enabled: true, invocationLogs: true },
+  },
   env: {
     DB: bindings.d1(D1_DATABASE),
     JOBS: bindings.queue<Job>({ name: JOBS_QUEUE }),
