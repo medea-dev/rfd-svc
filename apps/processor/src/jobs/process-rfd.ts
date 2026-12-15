@@ -3,40 +3,37 @@ import { getGithub } from '../github.ts';
 import type { RfdAuthor } from '@medea/rfd-types';
 import { getAttr, getAuthorLine, getTitle, getTitleLine, parseAuthors, parseLabels } from '@medea/librfd';
 import { createDb, upsertRfd } from '@medea/rfd-db';
+import { expandIncludes, type ReadFile } from '../includes.ts';
 
-const RFD_FILES = ['README.adoc', 'README.md'];
-/** `include::path[]` on its own line. `matchAll` copies the regex, so the shared `lastIndex` is never an issue. */
-const INCLUDE_REGEX = /^include::(.+?)\[[^\]]*\]\s*$/gm;
+/** The RFD document, inside its `rfd/NNNN` directory. Markdown RFDs aren't supported. */
+const RFD_FILE = 'README.adoc';
 
 export async function processRfd(job: JobOf<'process-rfd'>, env: Env) {
-  const db = createDb(env.DB);
-
   const rfd = await fetchRfd(job, env);
-  if (!rfd) throw new Error(`RFD ${job.rfd} not found in ${job.owner}/${job.repository}@${job.sha}`);
-
-  switch (rfd.kind) {
-    case 'found':
-      const parsed = parseRfd(rfd.content!);
-      const storedId = await upsertRfd(db, {
-        number: job.rfd,
-        authors: parsed.authorList,
-        labels: parsed.labels,
-        revision: {
-          branch: job.branch,
-          sha: rfd.blobSha ?? '',
-          title: parsed.title,
-          discussion: parsed.discussion,
-          state: parsed.state,
-          commitSha: job.sha,
-          content: rfd.content ?? '',
-          committedAt: job.committedAt,
-        },
-      });
-
-      console.log(
-        `Processed RFD ${job.rfd} in ${job.owner}/${job.repository}@${job.sha}, stored revision id=${storedId}`,
-      );
+  if (rfd.kind === 'not-found') {
+    // TODO(phase 3): on the default branch, this means the RFD was deleted: hard-delete it.
+    console.warn(`RFD ${job.rfd} has no ${rfd.path} in ${job.owner}/${job.repository}@${job.sha}; skipping`);
+    return;
   }
+
+  const parsed = parseRfd(rfd.content);
+  const storedId = await upsertRfd(createDb(env.DB), {
+    number: job.rfd,
+    authors: parsed.authorList,
+    labels: parsed.labels,
+    revision: {
+      branch: job.branch,
+      sha: rfd.blobSha,
+      title: parsed.title,
+      discussion: parsed.discussion,
+      state: parsed.state,
+      commitSha: job.sha,
+      content: rfd.content,
+      committedAt: job.committedAt,
+    },
+  });
+
+  console.log(`Processed RFD ${job.rfd} in ${job.owner}/${job.repository}@${job.sha}, stored revision id=${storedId}`);
 }
 
 export const rfdDir = (rfd: number) => `rfd/${String(rfd).padStart(4, '0')}`;
@@ -60,7 +57,11 @@ const gitBlobSha = async (content: string) => {
 
 const isNotFound = (err: unknown) => typeof err === 'object' && err !== null && 'status' in err && err.status === 404;
 
-const fetchRfd = async (job: JobOf<'process-rfd'>, env: Env) => {
+type FetchedRfd =
+  | { kind: 'found'; path: string; blobSha: string; content: string }
+  | { kind: 'not-found'; path: string };
+
+const fetchRfd = async (job: JobOf<'process-rfd'>, env: Env): Promise<FetchedRfd> => {
   const { owner, repository, sha } = job;
 
   const installationId = await getInstallationId(repository, owner, env);
@@ -70,55 +71,38 @@ const fetchRfd = async (job: JobOf<'process-rfd'>, env: Env) => {
 
   const octokit = await getGithub(env).getInstallationOctokit(installationId);
 
-  for (const file of RFD_FILES) {
-    const path = `${rfdDir(job.rfd)}/${file}`;
+  /** A repo path at the job's commit. Only a 404 is `not-found`: anything else throws, so the job retries. */
+  const read: ReadFile = async path => {
     try {
-      const { data } = await octokit.rest.repos.getContent({
-        owner,
-        repo: repository,
-        path,
-        ref: sha,
-      });
-      if (Array.isArray(data) || data.type !== 'file') {
-        continue;
-      }
-
-      let content = decodeBase64(data.content);
-      let included = false;
-      // Iterates the original text: reassigning `content` below doesn't affect it.
-      for (const [directive, target] of content.matchAll(INCLUDE_REGEX)) {
-        console.log(`Processing include: ${target}`);
-
-        const { data: include } = await octokit.rest.repos.getContent({
-          owner,
-          repo: repository,
-          path: `${rfdDir(job.rfd)}/${target}`,
-          ref: sha,
-        });
-
-        if (Array.isArray(include) || include.type !== 'file') {
-          console.warn(`Include ${target} was not a file.`);
-          continue;
-        }
-
-        // A function, so `$&`/`$1` in the included text aren't treated as replacement patterns.
-        content = content.replace(directive, () => decodeBase64(include.content));
-        included = true;
-      }
-
-      return {
-        kind: 'found',
-        path,
-        // The revision is deduped on this sha, so it must change when an include does. With nothing
-        // included, keep GitHub's: it's the same value, without the decode/re-encode round trip.
-        blobSha: included ? await gitBlobSha(content) : data.sha,
-        content: content,
-      };
-    } catch (err: any) {
-      if (!isNotFound(err)) throw err;
-      return { kind: 'not-found', path };
+      const { data } = await octokit.rest.repos.getContent({ owner, repo: repository, path, ref: sha });
+      if (Array.isArray(data) || data.type !== 'file') return { kind: 'not-a-file' };
+      // GitHub leaves `content` empty for files over 1 MB: those are only ever too large to include.
+      return { kind: 'file', content: data.encoding === 'base64' ? decodeBase64(data.content) : '', size: data.size };
+    } catch (err) {
+      if (isNotFound(err)) return { kind: 'not-found' };
+      throw err;
     }
+  };
+
+  const dir = rfdDir(job.rfd);
+  const path = `${dir}/${RFD_FILE}`;
+  const doc = await read(path);
+  if (doc.kind !== 'file') return { kind: 'not-found', path };
+  if (doc.content === '' && doc.size > 0) {
+    throw new Error(`${path} is ${doc.size} bytes, more than GitHub's contents API returns`);
   }
+
+  // A missing or rejected include becomes a warning in the document: it never drops the RFD.
+  const content = await expandIncludes(doc.content, dir, read);
+
+  return {
+    kind: 'found',
+    path,
+    // The revision is deduped on this sha, so it's taken over the expanded text: it changes when
+    // an include does. With nothing included it's the same value as GitHub's blob sha.
+    blobSha: await gitBlobSha(content),
+    content,
+  };
 };
 
 const getInstallationId = async (repo: string, owner: string, env: Env) => {
