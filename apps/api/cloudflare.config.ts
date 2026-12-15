@@ -12,6 +12,9 @@ export const api = defineWorker({
   env: {
     DB: bindings.d1(D1_DATABASE),
     JOBS: bindings.queue<Job>({ name: JOBS_QUEUE }),
+    GITHUB_APP_ID: bindings.secret(),
+    GITHUB_APP_PRIVATE_KEY: bindings.secret(),
+    GITHUB_WEBHOOK_SECRET: bindings.secret(),
   },
 });
 

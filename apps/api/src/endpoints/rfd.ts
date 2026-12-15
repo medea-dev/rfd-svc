@@ -1,13 +1,13 @@
 import { createDb, getRfd, listRfds } from '@medea/rfd-db';
-import { Context, Hono } from 'hono';
+import { Context } from 'hono';
 
-const handleListRfds = async (c: Context<{ Bindings: Env }>) => {
+export const handleListRfds = async (c: Context<{ Bindings: Env }>) => {
   const db = createDb(c.env.DB);
   const rfds = await listRfds(db);
   return c.json(rfds);
 };
 
-const handleGetRfd = async (c: Context<{ Bindings: Env }>) => {
+export const handleGetRfd = async (c: Context<{ Bindings: Env }>) => {
   const rfdNum = parseInt(c.req.param('num')!);
   if (isNaN(rfdNum)) {
     return c.json({ error: 'Invalid RFD number' }, 400);
@@ -21,5 +21,3 @@ const handleGetRfd = async (c: Context<{ Bindings: Env }>) => {
 
   return c.json(rfd);
 };
-
-export const rfdRoutes = new Hono<{ Bindings: Env }>().get('/', handleListRfds).get('/:num', handleGetRfd);

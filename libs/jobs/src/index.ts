@@ -6,24 +6,21 @@
  * existing ones until nothing in flight can still carry the old shape.
  */
 
-/** render an uploaded asciidoc source (already in R2 at `sourceKey`) and update the rfd. */
-export interface ProcessDocumentJob {
-  type: 'process-document';
-  rfdNumber: number;
-  sourceKey: string;
+/**
+ * Process an RFD by GitHub reference, generating the relevant RFD Revision
+ * data in GitHub.
+ */
+export interface ProcessRfdJob {
+  type: 'process-rfd';
+  owner: string;
+  repository: string;
+  branch: string;
+  sha: string;
+  rfd: number;
+  webhookDeliveryId: string;
+  committedAt: Date;
 }
 
-export type Job = ProcessDocumentJob;
+export type Job = ProcessRfdJob;
 export type JobType = Job['type'];
 export type JobOf<T extends JobType> = Extract<Job, { type: T }>;
-
-/** R2 key layout shared by api + processor. */
-export const docKeys = {
-  source: (rfdNumber: number) => `rfds/${rfdNumber}/source.adoc`,
-  rendered: (rfdNumber: number) => `rfds/${rfdNumber}/rendered.html`,
-};
-
-/** compile-time exhaustiveness check for `switch (job.type)`. */
-export function assertNever(value: never): never {
-  throw new Error(`unhandled job: ${JSON.stringify(value)}`);
-}

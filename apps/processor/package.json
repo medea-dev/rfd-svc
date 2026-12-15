@@ -13,7 +13,9 @@
   },
   "dependencies": {
     "@medea/rfd-db": "workspace:*",
-    "@medea/rfd-jobs": "workspace:*"
+    "@medea/rfd-jobs": "workspace:*",
+    "@medea/rfd-types": "workspace:*",
+    "octokit": "^5.0.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.0-rc.10",

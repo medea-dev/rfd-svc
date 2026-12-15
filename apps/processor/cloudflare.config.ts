@@ -1,5 +1,5 @@
 import { D1_DATABASE } from '@medea/rfd-db/resources';
-import { DOCS_BUCKET, JOBS_DLQ, JOBS_QUEUE } from '@medea/rfd-jobs/resources';
+import { JOBS_DLQ, JOBS_QUEUE } from '@medea/rfd-jobs/resources';
 import { bindings, defineConfig, defineWorker, triggers } from 'cf/config';
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' };
 
@@ -10,7 +10,8 @@ export const processor = defineWorker({
   entrypoint,
   env: {
     DB: bindings.d1(D1_DATABASE),
-    DOCS: bindings.r2({ name: DOCS_BUCKET }),
+    GITHUB_APP_ID: bindings.secret(),
+    GITHUB_APP_PRIVATE_KEY: bindings.secret(),
   },
   triggers: [
     triggers.queue({

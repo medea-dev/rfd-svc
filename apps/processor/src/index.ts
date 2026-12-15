@@ -1,12 +1,12 @@
-import { assertNever, type Job } from '@medea/rfd-jobs';
-import { processDocument } from './jobs/process-document.ts';
+import { type Job } from '@medea/rfd-jobs';
+import { processRfd } from './jobs/process-rfd.ts';
 
 async function handle(job: Job, env: Env) {
   switch (job.type) {
-    case 'process-document':
-      return processDocument(job, env);
+    case 'process-rfd':
+      return processRfd(job, env);
     default:
-      return assertNever(job.type);
+      console.error('unknown job type', { job });
   }
 }
 

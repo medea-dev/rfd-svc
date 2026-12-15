@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { rfdRoutes } from './endpoints';
+import { handleGetRfd, handleGithubWebhook, handleListRfds } from './endpoints';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -18,6 +18,8 @@ app.get('/', c => {
                   GitHub: https://github.com/medea-dev/rfd-svc`);
 });
 
-app.route('/rfds', rfdRoutes);
+app.post('/ingest/webhook', handleGithubWebhook);
+app.get('/rfds', handleListRfds);
+app.get('/rfds/:num', handleGetRfd);
 
 export default app;

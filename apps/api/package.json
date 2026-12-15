@@ -11,7 +11,9 @@
     "@medea/rfd-db": "workspace:*",
     "@medea/rfd-jobs": "workspace:*",
     "@medea/rfd-types": "workspace:*",
-    "hono": "^5.0.0"
+    "@octokit/webhooks": "^14.4.0",
+    "hono": "^5.0.0",
+    "octokit": "^5.0.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.0-rc.10",
