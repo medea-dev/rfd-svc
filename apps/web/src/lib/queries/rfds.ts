@@ -16,3 +16,13 @@ export const getRfdOptions = (num: number) =>
       return res.json() as Promise<RfdWithRaw>;
     },
   });
+
+export const getRawRfd = async (num: number) => {
+  const url = new URL(`rfds/${num}/raw`, import.meta.env.VITE_PUBLIC_API_URL);
+  const res = await fetch(url);
+  if (!res.ok) {
+    if (res.status === 404) return null;
+    throw new Error(`Failed to fetch raw RFD for number ${num}`);
+  }
+  return res.text() as Promise<string>;
+};

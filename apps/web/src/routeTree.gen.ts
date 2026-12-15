@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root';
 import { Route as IndexRouteImport } from './routes/index';
 import { Route as RfdNumRouteImport } from './routes/rfd.$num';
+import { Route as RfdNumRawRouteImport } from './routes/rfd.$num.raw';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,39 @@ const RfdNumRoute = RfdNumRouteImport.update({
   path: '/rfd/$num',
   getParentRoute: () => rootRouteImport,
 } as any);
+const RfdNumRawRoute = RfdNumRawRouteImport.update({
+  id: '/raw',
+  path: '/raw',
+  getParentRoute: () => RfdNumRoute,
+} as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute;
-  '/rfd/$num': typeof RfdNumRoute;
+  '/rfd/$num': typeof RfdNumRouteWithChildren;
+  '/rfd/$num/raw': typeof RfdNumRawRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute;
-  '/rfd/$num': typeof RfdNumRoute;
+  '/rfd/$num': typeof RfdNumRouteWithChildren;
+  '/rfd/$num/raw': typeof RfdNumRawRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   '/': typeof IndexRoute;
-  '/rfd/$num': typeof RfdNumRoute;
+  '/rfd/$num': typeof RfdNumRouteWithChildren;
+  '/rfd/$num/raw': typeof RfdNumRawRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/rfd/$num';
+  fullPaths: '/' | '/rfd/$num' | '/rfd/$num/raw';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/rfd/$num';
-  id: '__root__' | '/' | '/rfd/$num';
+  to: '/' | '/rfd/$num' | '/rfd/$num/raw';
+  id: '__root__' | '/' | '/rfd/$num' | '/rfd/$num/raw';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute;
-  RfdNumRoute: typeof RfdNumRoute;
+  RfdNumRoute: typeof RfdNumRouteWithChildren;
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +74,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RfdNumRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    '/rfd/$num/raw': {
+      id: '/rfd/$num/raw';
+      path: '/raw';
+      fullPath: '/rfd/$num/raw';
+      preLoaderRoute: typeof RfdNumRawRouteImport;
+      parentRoute: typeof RfdNumRoute;
+    };
   }
 }
 
+interface RfdNumRouteChildren {
+  RfdNumRawRoute: typeof RfdNumRawRoute;
+}
+
+const RfdNumRouteChildren: RfdNumRouteChildren = {
+  RfdNumRawRoute: RfdNumRawRoute,
+};
+
+const RfdNumRouteWithChildren = RfdNumRoute._addFileChildren(RfdNumRouteChildren);
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  RfdNumRoute: RfdNumRoute,
+  RfdNumRoute: RfdNumRouteWithChildren,
 };
 export const routeTree = rootRouteImport._addFileChildren(rootRouteChildren)._addFileTypes<FileRouteTypes>();
 
