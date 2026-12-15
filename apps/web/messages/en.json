@@ -1,5 +1,12 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+
+  "shell_header_logo_alt": "Medea Logo",
+  "shell_header_logo_title": "RFDs",
+
+  "shell_footer_copyright_medea": "Medea is an open-source project and is not affiliated with any company. All trademarks are the property of their respective owners.",
+  "shell_footer_copyright_talos": "Talos, Talos Linux, Talos Hypervisor, and Talos Omni are trademarks or registered trademarks of Sidero Labs, Inc., or its subsidiaries in the US and other countries. We are not affiliated with, endorsed by or sponsored by Sidero Labs, Inc.",
+
   "home_page": "Home page",
   "about_page": "About page",
   "example_message": "Welcome to your i18n app.",
