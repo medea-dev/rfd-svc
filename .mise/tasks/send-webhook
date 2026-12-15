@@ -7,7 +7,7 @@
 #USAGE flag "--default-branch <default-branch>" help="The default branch of the repo" default="main"
 #USAGE flag "--sha <sha>" help="The commit SHA of the commit to send" required=#true
 #USAGE flag "--file <file>" help="The file(s) to change" required=#true
-#USAGE flag "--secret <secret>" help="The webhook secret to send the webhook with" required=#true
+#USAGE flag "--secret <secret>" help="The webhook secret to send the webhook with"
 set -euo pipefail
 
 url="${usage_url?}"
@@ -17,7 +17,7 @@ branch="${usage_branch?}"
 default_branch="${usage_default_branch?}"
 sha="${usage_sha?}"
 file="${usage_file?}"
-secret="${usage_secret?}"
+secret="${usage_secret:-${GITHUB_WEBHOOK_SECRET:-}}"
 
 payload=$(jq -ncr \
   --arg owner "$owner" \
@@ -27,7 +27,7 @@ payload=$(jq -ncr \
   --arg sha "$sha" \
   --arg file "$file" \
   '{
-    "ref": $branch,
+    "ref": "refs/heads/\($branch)",
     "before": "0000000000000000000000000000000000000000",
     "after": $sha,
     "repository": {

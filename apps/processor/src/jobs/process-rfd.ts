@@ -1,39 +1,72 @@
-import { type JobOf } from '@medea/rfd-jobs';
+import { PREVIEW_LABEL, type JobOf } from '@medea/rfd-jobs';
+import type { Octokit } from 'octokit';
 import { getGithub } from '../github.ts';
 import type { RfdAuthor } from '@medea/rfd-types';
 import { getAttr, getAuthorLine, getTitle, getTitleLine, parseAuthors, parseLabels } from '@medea/librfd';
-import { createDb, upsertRfd } from '@medea/rfd-db';
+import { createDb, deletePreviews, deleteRfd, PUBLISHED_REF, upsertRfd } from '@medea/rfd-db';
 import { expandIncludes, type ReadFile } from '../includes.ts';
 
 /** The RFD document, inside its `rfd/NNNN` directory. Markdown RFDs aren't supported. */
 const RFD_FILE = 'README.adoc';
 
+/** `pr/<number>` → the number. */
+const PREVIEW_REF = /^pr\/(\d+)$/;
+
 export async function processRfd(job: JobOf<'process-rfd'>, env: Env) {
-  const rfd = await fetchRfd(job, env);
+  const { ref } = job;
+  const at = `${job.owner}/${job.repository}@${job.sha}`;
+  const pr = ref?.match(PREVIEW_REF);
+  if (!ref || (ref !== PUBLISHED_REF && !pr)) {
+    // enqueued before `ref` existed (by branch), or malformed: storing it would mint a
+    // revision under a ref nothing reads or cleans up.
+    console.warn(`Dropping process-rfd for RFD ${job.rfd} at ${at}: unsupported ref ${JSON.stringify(ref)}`, { job });
+    return;
+  }
+
+  const db = createDb(env.DB);
+  const octokit = await getRepoOctokit(job, env);
+  if (pr && !(await wantsPreview(octokit, job, Number(pr[1])))) {
+    // the PR closed or lost its label after this was queued: its delete-preview job may
+    // already have run, so storing this would leave a preview nothing cleans up.
+    console.log(`Skipping RFD ${job.rfd} at ${at}: ${ref} is closed or no longer labelled ${PREVIEW_LABEL}`);
+    return;
+  }
+
+  const rfd = await fetchRfd(job, octokit);
   if (rfd.kind === 'not-found') {
-    // TODO(phase 3): on the default branch, this means the RFD was deleted: hard-delete it.
-    console.warn(`RFD ${job.rfd} has no ${rfd.path} in ${job.owner}/${job.repository}@${job.sha}; skipping`);
+    if (ref === PUBLISHED_REF) {
+      // the document is gone from the default branch: the RFD was deleted.
+      const deleted = await deleteRfd(db, job.rfd);
+      console.log(`RFD ${job.rfd} has no ${rfd.path} at ${at}: ${deleted ? 'deleted it' : 'it was not stored'}`);
+    } else {
+      // the PR deletes the RFD: its preview of it is stale.
+      const deleted = await deletePreviews(db, Number(pr![1]), { only: job.rfd });
+      console.log(`RFD ${job.rfd} has no ${rfd.path} at ${at}: deleted its ${ref} previews`, deleted);
+    }
     return;
   }
 
   const parsed = parseRfd(rfd.content);
-  const storedId = await upsertRfd(createDb(env.DB), {
+  const storedId = await upsertRfd(db, {
     number: job.rfd,
     authors: parsed.authorList,
     labels: parsed.labels,
     revision: {
-      branch: job.branch,
+      ref,
       sha: rfd.blobSha,
       title: parsed.title,
       discussion: parsed.discussion,
       state: parsed.state,
       commitSha: job.sha,
       content: rfd.content,
-      committedAt: job.committedAt,
+      // git dates carry the committer's offset: normalised so they compare as text.
+      committedAt: new Date(job.committedAt).toISOString(),
     },
   });
 
-  console.log(`Processed RFD ${job.rfd} in ${job.owner}/${job.repository}@${job.sha}, stored revision id=${storedId}`);
+  console.log(
+    `Processed RFD ${job.rfd} at ${at} as ${ref}: ${storedId ? `stored revision id=${storedId}` : 'already stored'}`,
+  );
 }
 
 export const rfdDir = (rfd: number) => `rfd/${String(rfd).padStart(4, '0')}`;
@@ -61,15 +94,22 @@ type FetchedRfd =
   | { kind: 'found'; path: string; blobSha: string; content: string }
   | { kind: 'not-found'; path: string };
 
-const fetchRfd = async (job: JobOf<'process-rfd'>, env: Env): Promise<FetchedRfd> => {
-  const { owner, repository, sha } = job;
-
+const getRepoOctokit = async ({ owner, repository }: JobOf<'process-rfd'>, env: Env): Promise<Octokit> => {
   const installationId = await getInstallationId(repository, owner, env);
   if (!installationId) {
     throw new Error(`No installation found for ${owner}/${repository}`);
   }
+  return getGithub(env).getInstallationOctokit(installationId);
+};
 
-  const octokit = await getGithub(env).getInstallationOctokit(installationId);
+/** Whether a PR should have previews right now: open, and labelled. */
+const wantsPreview = async (octokit: Octokit, { owner, repository }: JobOf<'process-rfd'>, pr: number) => {
+  const { data } = await octokit.rest.pulls.get({ owner, repo: repository, pull_number: pr });
+  return data.state === 'open' && data.labels.some(l => l.name === PREVIEW_LABEL);
+};
+
+const fetchRfd = async (job: JobOf<'process-rfd'>, octokit: Octokit): Promise<FetchedRfd> => {
+  const { owner, repository, sha } = job;
 
   /** A repo path at the job's commit. Only a 404 is `not-found`: anything else throws, so the job retries. */
   const read: ReadFile = async path => {

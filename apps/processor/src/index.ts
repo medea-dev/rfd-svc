@@ -1,10 +1,13 @@
 import { type Job } from '@medea/rfd-jobs';
+import { deletePreview } from './jobs/delete-preview.ts';
 import { processRfd } from './jobs/process-rfd.ts';
 
 async function handle(job: Job, env: Env) {
   switch (job.type) {
     case 'process-rfd':
       return processRfd(job, env);
+    case 'delete-preview':
+      return deletePreview(job, env);
     default:
       console.error('unknown job type', { job });
   }
