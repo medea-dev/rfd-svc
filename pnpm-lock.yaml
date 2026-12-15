@@ -273,9 +273,6 @@ importers:
 
   libs/librfd:
     dependencies:
-      '@asciidoctor/core':
-        specifier: ^4.4.0
-        version: 4.4.0
       '@medea/rfd-types':
         specifier: workspace:*
         version: link:../types
@@ -303,15 +300,6 @@ packages:
   '@asciidoctor/core@3.0.4':
     resolution: {integrity: sha512-41SDMi7iRRBViPe0L6VWFTe55bv6HEOJeRqMj5+E5wB1YPdUPuTucL4UAESPZM6OWmn4t/5qM5LusXomFUVwVQ==}
     engines: {node: '>=16', npm: '>=8'}
-
-  '@asciidoctor/core@4.4.0':
-    resolution: {integrity: sha512-9jSrCqFABI1rvpN/hcNEJaPxnkdtAmrqsYHxPH7phCjNNQQ3k2PfK21REgtPDPAvrwKB4XtlU5ZfQ7n72jQeqg==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      highlight.js: ^11.0.0
-    peerDependenciesMeta:
-      highlight.js:
-        optional: true
 
   '@asciidoctor/opal-runtime@3.0.1':
     resolution: {integrity: sha512-iW7ACahOG0zZft4A/4CqDcc7JX+fWRNjV5tFAVkNCzwZD+EnFolPaUOPYt8jzadc0+Bgd80cQTtRMQnaaV1kkg==}
@@ -4552,8 +4540,6 @@ snapshots:
     dependencies:
       '@asciidoctor/opal-runtime': 3.0.1
       unxhr: 1.2.0
-
-  '@asciidoctor/core@4.4.0': {}
 
   '@asciidoctor/opal-runtime@3.0.1':
     dependencies:

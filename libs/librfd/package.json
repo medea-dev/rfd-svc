@@ -9,7 +9,6 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@asciidoctor/core": "^4.4.0",
     "@medea/rfd-types": "workspace:*"
   },
   "devDependencies": {
