@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { handleGetRfd, handleGithubWebhook, handleListRfds } from './endpoints';
+import { handleGetRfd, handleGithubWebhook, handleListRfds, handleRawRfd } from './endpoints';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -21,5 +21,6 @@ app.get('/', c => {
 app.post('/ingest/webhook', handleGithubWebhook);
 app.get('/rfds', handleListRfds);
 app.get('/rfds/:num', handleGetRfd);
+app.get('/rfds/:num/raw', handleRawRfd);
 
 export default app;
