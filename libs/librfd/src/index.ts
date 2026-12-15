@@ -1,1 +1,1 @@
-export * from './adoc';
+export * from './adoc.ts';
