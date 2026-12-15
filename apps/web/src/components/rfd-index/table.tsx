@@ -1,3 +1,4 @@
+import { RevisionStatus } from '#/components/rfd-page/revisions';
 import { RfdState } from '#/components/rfd-state';
 import { Input } from '#/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#/components/ui/table';
@@ -117,13 +118,17 @@ const columns = helper.columns([
     id: 'title',
     header: 'Title',
     cell: ({ row }) => (
-      <Link
-        to="/rfd/$num"
-        params={{ num: String(row.original.rfdNumber) }}
-        className="font-display font-bold hover:underline underline-offset-4"
-      >
-        {row.original.title ?? 'Untitled'}
-      </Link>
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <Link
+          to="/rfd/$num"
+          params={{ num: String(row.original.rfdNumber) }}
+          className="font-display font-bold hover:underline underline-offset-4"
+        >
+          {row.original.title ?? 'Untitled'}
+        </Link>
+        {/* never merged: the list shows its newest preview. */}
+        {!row.original.published && <RevisionStatus published={false} />}
+      </span>
     ),
   }),
   helper.accessor(rfd => (rfd.authors ?? []).map(author => author.name).join(', '), {

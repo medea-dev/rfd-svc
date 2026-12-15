@@ -10,52 +10,90 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as RfdNumRouteImport } from './routes/rfd.$num'
+import { Route as RfdNumIndexRouteImport } from './routes/rfd.$num.index'
+import { Route as RfdNumAtChar123revChar125RouteImport } from './routes/rfd.$num.@{$rev}'
 import { Route as RfdNumRawRouteImport } from './routes/rfd.$num.raw'
+import { Route as RfdNumAtChar123revChar125RawRouteImport } from './routes/rfd.$num.@{$rev}.raw'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RfdNumRoute = RfdNumRouteImport.update({
-  id: '/rfd/$num',
-  path: '/rfd/$num',
+const RfdNumIndexRoute = RfdNumIndexRouteImport.update({
+  id: '/rfd/$num/',
+  path: '/rfd/$num/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RfdNumAtChar123revChar125Route =
+  RfdNumAtChar123revChar125RouteImport.update({
+    id: '/rfd/$num/@{$rev}',
+    path: '/rfd/$num/@{$rev}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const RfdNumRawRoute = RfdNumRawRouteImport.update({
-  id: '/raw',
-  path: '/raw',
-  getParentRoute: () => RfdNumRoute,
+  id: '/rfd/$num/raw',
+  path: '/rfd/$num/raw',
+  getParentRoute: () => rootRouteImport,
 } as any)
+const RfdNumAtChar123revChar125RawRoute =
+  RfdNumAtChar123revChar125RawRouteImport.update({
+    id: '/raw',
+    path: '/raw',
+    getParentRoute: () => RfdNumAtChar123revChar125Route,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/rfd/$num': typeof RfdNumRouteWithChildren
+  '/rfd/$num/@{$rev}': typeof RfdNumAtChar123revChar125RouteWithChildren
   '/rfd/$num/raw': typeof RfdNumRawRoute
+  '/rfd/$num/': typeof RfdNumIndexRoute
+  '/rfd/$num/@{$rev}/raw': typeof RfdNumAtChar123revChar125RawRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/rfd/$num': typeof RfdNumRouteWithChildren
+  '/rfd/$num/@{$rev}': typeof RfdNumAtChar123revChar125RouteWithChildren
   '/rfd/$num/raw': typeof RfdNumRawRoute
+  '/rfd/$num': typeof RfdNumIndexRoute
+  '/rfd/$num/@{$rev}/raw': typeof RfdNumAtChar123revChar125RawRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/rfd/$num': typeof RfdNumRouteWithChildren
+  '/rfd/$num/@{$rev}': typeof RfdNumAtChar123revChar125RouteWithChildren
   '/rfd/$num/raw': typeof RfdNumRawRoute
+  '/rfd/$num/': typeof RfdNumIndexRoute
+  '/rfd/$num/@{$rev}/raw': typeof RfdNumAtChar123revChar125RawRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/rfd/$num' | '/rfd/$num/raw'
+  fullPaths:
+    | '/'
+    | '/rfd/$num/@{$rev}'
+    | '/rfd/$num/raw'
+    | '/rfd/$num/'
+    | '/rfd/$num/@{$rev}/raw'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/rfd/$num' | '/rfd/$num/raw'
-  id: '__root__' | '/' | '/rfd/$num' | '/rfd/$num/raw'
+  to:
+    | '/'
+    | '/rfd/$num/@{$rev}'
+    | '/rfd/$num/raw'
+    | '/rfd/$num'
+    | '/rfd/$num/@{$rev}/raw'
+  id:
+    | '__root__'
+    | '/'
+    | '/rfd/$num/@{$rev}'
+    | '/rfd/$num/raw'
+    | '/rfd/$num/'
+    | '/rfd/$num/@{$rev}/raw'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  RfdNumRoute: typeof RfdNumRouteWithChildren
+  RfdNumAtChar123revChar125Route: typeof RfdNumAtChar123revChar125RouteWithChildren
+  RfdNumRawRoute: typeof RfdNumRawRoute
+  RfdNumIndexRoute: typeof RfdNumIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -67,37 +105,56 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/rfd/$num': {
-      id: '/rfd/$num'
+    '/rfd/$num/': {
+      id: '/rfd/$num/'
       path: '/rfd/$num'
-      fullPath: '/rfd/$num'
-      preLoaderRoute: typeof RfdNumRouteImport
+      fullPath: '/rfd/$num/'
+      preLoaderRoute: typeof RfdNumIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rfd/$num/@{$rev}': {
+      id: '/rfd/$num/@{$rev}'
+      path: '/rfd/$num/@{$rev}'
+      fullPath: '/rfd/$num/@{$rev}'
+      preLoaderRoute: typeof RfdNumAtChar123revChar125RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rfd/$num/raw': {
       id: '/rfd/$num/raw'
-      path: '/raw'
+      path: '/rfd/$num/raw'
       fullPath: '/rfd/$num/raw'
       preLoaderRoute: typeof RfdNumRawRouteImport
-      parentRoute: typeof RfdNumRoute
+      parentRoute: typeof rootRouteImport
+    }
+    '/rfd/$num/@{$rev}/raw': {
+      id: '/rfd/$num/@{$rev}/raw'
+      path: '/raw'
+      fullPath: '/rfd/$num/@{$rev}/raw'
+      preLoaderRoute: typeof RfdNumAtChar123revChar125RawRouteImport
+      parentRoute: typeof RfdNumAtChar123revChar125Route
     }
   }
 }
 
-interface RfdNumRouteChildren {
-  RfdNumRawRoute: typeof RfdNumRawRoute
+interface RfdNumAtChar123revChar125RouteChildren {
+  RfdNumAtChar123revChar125RawRoute: typeof RfdNumAtChar123revChar125RawRoute
 }
 
-const RfdNumRouteChildren: RfdNumRouteChildren = {
-  RfdNumRawRoute: RfdNumRawRoute,
-}
+const RfdNumAtChar123revChar125RouteChildren: RfdNumAtChar123revChar125RouteChildren =
+  {
+    RfdNumAtChar123revChar125RawRoute: RfdNumAtChar123revChar125RawRoute,
+  }
 
-const RfdNumRouteWithChildren =
-  RfdNumRoute._addFileChildren(RfdNumRouteChildren)
+const RfdNumAtChar123revChar125RouteWithChildren =
+  RfdNumAtChar123revChar125Route._addFileChildren(
+    RfdNumAtChar123revChar125RouteChildren,
+  )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  RfdNumRoute: RfdNumRouteWithChildren,
+  RfdNumAtChar123revChar125Route: RfdNumAtChar123revChar125RouteWithChildren,
+  RfdNumRawRoute: RfdNumRawRoute,
+  RfdNumIndexRoute: RfdNumIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

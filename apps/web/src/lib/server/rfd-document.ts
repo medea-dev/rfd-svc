@@ -1,5 +1,6 @@
 import asciidoctor from '@asciidoctor/core';
 import { prepareDocument } from '@oxide/react-asciidoc';
+import { parseRev, type RfdWithRaw, type RfdWithoutContent } from '@medea/rfd-types';
 import { createServerFn } from '@tanstack/react-start';
 import { fetchRfd } from '#/lib/queries/rfds';
 import { sanitiseDocument } from '#/lib/server/sanitise';
@@ -30,9 +31,15 @@ function deOpal(value: unknown): unknown {
 }
 
 export const getRfdDocument = createServerFn({ method: 'GET' })
-  .validator((num: number) => num)
-  .handler(async ({ data: num }) => {
-    const rfd = await fetchRfd(num);
+  // server function input comes from the client: `rev` ends up in an API path, so it must be
+  // one of the forms the API takes.
+  .validator(({ num, rev }: { num: number; rev?: string }) => {
+    if (!Number.isInteger(num) || num < 0) throw new Error('Invalid RFD number');
+    return { num, rev, revValid: rev === undefined || parseRev(rev) !== null };
+  })
+  .handler(async ({ data: { num, rev, revValid } }) => {
+    if (!revValid) return null;
+    const rfd = await fetchRfd(num, rev);
     if (rfd === null) return null;
     // RFDs are untrusted, so the document is sanitised before it's rendered (see sanitise.ts).
     // `secure` also stops asciidoctor reading includes or files itself: the processor resolves includes.
@@ -41,5 +48,8 @@ export const getRfdDocument = createServerFn({ method: 'GET' })
         typeof prepareDocument
       >,
     );
-    return { rfd, doc };
+    // the raw source isn't rendered, and it's unsanitised: keep it out of the hydration payload.
+    const meta: RfdWithoutContent = { ...rfd };
+    delete (meta as RfdWithRaw).content;
+    return { rfd: meta, doc };
   });

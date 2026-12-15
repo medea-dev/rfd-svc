@@ -1,7 +1,12 @@
 import {
   DEFAULT_DIR,
+  PUBLISHED_REF,
+  prOfRef,
+  revOf,
+  type RevSpec,
   type RfdAuthor,
   type RfdFilters,
+  type RfdRevisionSummary,
   type RfdSort,
   type RfdWithRaw,
   type RfdWithoutContent,
@@ -17,9 +22,6 @@ export type NewRfdRevision = typeof rfdRevision.$inferInsert;
 
 /** `(select id from rfd where number = ?)`: resolves an rfd's id inside a batch, without a round trip. */
 const rfdIdByNumber = (number: number) => sql`(select ${rfd.id} from ${rfd} where ${rfd.number} = ${number})`;
-
-/** the ref of published revisions: the default branch. */
-export const PUBLISHED_REF = 'main';
 
 /** the ref a pull request's preview revisions are stored under. */
 export const previewRef = (pr: number) => `pr/${pr}`;
@@ -61,6 +63,8 @@ const authorsOfCurrentRevision = sql<RfdAuthor[]>`(
   )
 )`.mapWith((v: string) => (JSON.parse(v) as { name: string; email: string | null }[]).map(compact));
 
+const isPublished = sql<boolean>`${rfdRevision.ref} = ${PUBLISHED_REF}`.mapWith(Boolean);
+
 /** an rfd's fields at its current revision, keyed as in `RfdWithoutContent`. */
 const rfdFields = {
   id: rfd.id,
@@ -71,14 +75,16 @@ const rfdFields = {
   authors: authorsOfCurrentRevision,
   labels: labelsOfCurrentRevision,
   sha: rfdRevision.sha,
+  ref: rfdRevision.ref,
+  published: isPublished,
   commit: rfdRevision.commitSha,
   committedAt: rfdRevision.committedAt,
   createdAt: rfd.createdAt,
 };
 
-/** null → absent, and `createdAt` as an ISO string, to fit the shared types. */
-const toRfd = <T extends { createdAt: Date }>({ createdAt, ...row }: T) =>
-  compact({ ...row, createdAt: createdAt.toISOString() });
+/** null → absent, `createdAt` as an ISO string, and the revision's short id, to fit the shared types. */
+const toRfd = <T extends { createdAt: Date; sha: string }>({ createdAt, ...row }: T) =>
+  compact({ ...row, rev: revOf(row.sha), createdAt: createdAt.toISOString() });
 
 /** the current revision's first-listed author, which sorting by author uses. */
 const firstAuthorOfCurrentRevision = sql`(
@@ -140,6 +146,63 @@ export async function getRfd(db: Database, number: number): Promise<RfdWithRaw |
     .where(eq(rfd.number, number))
     .limit(1);
   return row && toRfd(row);
+}
+
+/** newest first; ties broken the same way as the current revision. */
+const newestFirst = [desc(rfdRevision.committedAt), desc(rfdRevision.createdAt), desc(rfdRevision.id)];
+
+/**
+ * an rfd at the revision `spec` names, with its raw content: the newest published one,
+ * the newest preview from a pull request, or the one whose sha starts with a prefix.
+ *
+ * @returns `ambiguous` if a sha prefix matches more than one revision.
+ */
+export async function getRfdRevision(
+  db: Database,
+  number: number,
+  spec: RevSpec,
+): Promise<RfdWithRaw | 'ambiguous' | undefined> {
+  const condition =
+    spec.kind === 'published'
+      ? eq(rfdRevision.ref, PUBLISHED_REF)
+      : spec.kind === 'pr'
+        ? eq(rfdRevision.ref, previewRef(spec.pr))
+        : // the prefix is validated as hex, so it can't carry `like` wildcards.
+          sql`${rfdRevision.sha} like ${`${spec.prefix}%`}`;
+
+  const rows = await db
+    .select({ ...rfdFields, content: rfdRevision.content })
+    .from(rfd)
+    .innerJoin(rfdRevision, eq(rfdRevision.rfdId, rfd.id))
+    .where(and(eq(rfd.number, number), condition))
+    .orderBy(...newestFirst)
+    .limit(2);
+  if (spec.kind === 'sha' && rows.length > 1) return 'ambiguous';
+  return rows[0] && toRfd(rows[0]);
+}
+
+/** every revision of an rfd, newest first, or undefined if there's no such rfd. */
+export async function listRevisions(db: Database, number: number): Promise<RfdRevisionSummary[] | undefined> {
+  const rows = await db
+    // a left join, so an rfd without revisions still gives a row (of nulls): it exists.
+    .select({
+      sha: rfdRevision.sha,
+      ref: rfdRevision.ref,
+      published: isPublished,
+      title: rfdRevision.title,
+      state: rfdRevision.state,
+      commit: rfdRevision.commitSha,
+      committedAt: rfdRevision.committedAt,
+    })
+    .from(rfd)
+    .leftJoin(rfdRevision, eq(rfdRevision.rfdId, rfd.id))
+    .where(eq(rfd.number, number))
+    .orderBy(...newestFirst);
+  if (rows.length === 0) return undefined;
+
+  return rows.flatMap(({ sha, ref, commit, ...row }) =>
+    sha && ref && commit ? [compact({ ...row, sha, ref, commit, rev: revOf(sha), pr: prOfRef(ref) })] : [],
+  );
 }
 
 export interface UpsertRfdInput {

@@ -1,5 +1,13 @@
 import { Hono } from 'hono';
-import { handleGetRfd, handleGithubWebhook, handleListRfds, handleRawRfd } from './endpoints';
+import {
+  handleGetRevision,
+  handleGetRfd,
+  handleGithubWebhook,
+  handleListRevisions,
+  handleListRfds,
+  handleRawRevision,
+  handleRawRfd,
+} from './endpoints';
 import { cors } from 'hono/cors';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -30,5 +38,8 @@ app.post('/ingest/webhook', handleGithubWebhook);
 app.get('/rfds', handleListRfds);
 app.get('/rfds/:num', handleGetRfd);
 app.get('/rfds/:num/raw', handleRawRfd);
+app.get('/rfds/:num/revisions', handleListRevisions);
+app.get('/rfds/:num/revisions/:rev', handleGetRevision);
+app.get('/rfds/:num/revisions/:rev/raw', handleRawRevision);
 
 export default app;

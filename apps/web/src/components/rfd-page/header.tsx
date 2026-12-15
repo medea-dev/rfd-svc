@@ -1,21 +1,28 @@
-import type { RfdWithRaw } from '@medea/rfd-types';
+import type { RfdRevisionSummary, RfdWithoutContent } from '@medea/rfd-types';
 import { Badge } from '@/components/ui/badge';
 import { Link } from '@tanstack/react-router';
 import { RfdState } from '../rfd-state';
+import { RevisionSwitcher } from './revisions';
 
 export type RfdHeaderProps = {
-  rfd: RfdWithRaw;
+  rfd: RfdWithoutContent;
+  revisions: RfdRevisionSummary[];
 };
 
-export const RfdHeader = ({ rfd: { rfdNumber, authors, labels, ...revision } }: RfdHeaderProps) => {
+export const RfdHeader = ({ rfd, revisions }: RfdHeaderProps) => {
+  const { rfdNumber, authors, labels, ...revision } = rfd;
   return (
     <>
       <header className="w-full md:px-10 px-5">
         <div className="m-auto max-w-screen-xl md:mb-16 mb-12 md:gap-6 grid grid-cols-12 gap-4">
-          <div className="col-span-12 lg:col-start-2 lg:col-span-11 xl:col-start-3 xl:col-span-10 print:hidden flex">
+          <div className="col-span-12 lg:col-start-2 lg:col-span-11 xl:col-start-3 xl:col-span-10 print:hidden flex items-center justify-between gap-2">
             <RfdState
               link={revision.discussion!}
               state={revision.state ?? null}
+            />
+            <RevisionSwitcher
+              rfd={rfd}
+              revisions={revisions}
             />
           </div>
           <div className="col-span-12 grid grid-cols-12 items-baseline">

@@ -1,5 +1,5 @@
-import { createDb, getRfd, listRfds } from '@medea/rfd-db';
-import { RFD_SORTS, SORT_DIRS, type RfdFilters } from '@medea/rfd-types';
+import { createDb, getRfd, getRfdRevision, listRevisions, listRfds } from '@medea/rfd-db';
+import { parseRev, RFD_SORTS, SORT_DIRS, type RfdFilters } from '@medea/rfd-types';
 import { Context } from 'hono';
 import { z } from 'zod';
 
@@ -52,4 +52,51 @@ export const handleRawRfd = async (c: Context<{ Bindings: Env }>) => {
   }
 
   return c.text(rfd.content ?? 'No content available');
+};
+
+/**
+ * The RFD at the revision `:rev` names: `main`, `pr-<number>`, or a sha prefix. Returns
+ * the response to send on failure, or the RFD.
+ */
+const findRevision = async (c: Context<{ Bindings: Env }>) => {
+  const rfdNum = parseInt(c.req.param('num')!);
+  if (isNaN(rfdNum)) {
+    return c.json({ error: 'Invalid RFD number' }, 400);
+  }
+  const spec = parseRev(c.req.param('rev')!);
+  if (!spec) {
+    return c.json({ error: 'Invalid revision: expected main, pr-<number> or a sha prefix' }, 400);
+  }
+
+  const rfd = await getRfdRevision(createDb(c.env.DB), rfdNum, spec);
+  if (rfd === 'ambiguous') {
+    return c.json({ error: 'Revision prefix matches more than one revision' }, 409);
+  }
+  if (!rfd) {
+    return c.json({ error: 'Revision not found' }, 404);
+  }
+  return rfd;
+};
+
+export const handleListRevisions = async (c: Context<{ Bindings: Env }>) => {
+  const rfdNum = parseInt(c.req.param('num')!);
+  if (isNaN(rfdNum)) {
+    return c.json({ error: 'Invalid RFD number' }, 400);
+  }
+
+  const revisions = await listRevisions(createDb(c.env.DB), rfdNum);
+  if (!revisions) {
+    return c.json({ error: 'RFD not found' }, 404);
+  }
+  return c.json(revisions);
+};
+
+export const handleGetRevision = async (c: Context<{ Bindings: Env }>) => {
+  const rfd = await findRevision(c);
+  return rfd instanceof Response ? rfd : c.json(rfd);
+};
+
+export const handleRawRevision = async (c: Context<{ Bindings: Env }>) => {
+  const rfd = await findRevision(c);
+  return rfd instanceof Response ? rfd : c.text(rfd.content ?? 'No content available');
 };

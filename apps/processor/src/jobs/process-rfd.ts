@@ -1,9 +1,9 @@
 import { PREVIEW_LABEL, type JobOf } from '@medea/rfd-jobs';
 import type { Octokit } from 'octokit';
 import { getGithub } from '../github.ts';
-import type { RfdAuthor } from '@medea/rfd-types';
+import { PUBLISHED_REF, type RfdAuthor } from '@medea/rfd-types';
 import { getAttr, getAuthorLine, getTitle, getTitleLine, parseAuthors, parseLabels } from '@medea/librfd';
-import { createDb, deletePreviews, deleteRfd, PUBLISHED_REF, upsertRfd } from '@medea/rfd-db';
+import { createDb, deletePreviews, deleteRfd, upsertRfd } from '@medea/rfd-db';
 import { expandIncludes, type ReadFile } from '../includes.ts';
 
 /** The RFD document, inside its `rfd/NNNN` directory. Markdown RFDs aren't supported. */
