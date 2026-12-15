@@ -1,6 +1,7 @@
 import { Asciidoc, Content, type DocumentBlock } from '@oxide/react-asciidoc';
 import { AdocAnchor } from './anchor';
 import { AdocFootnote, FootnotesProvider, RfdFootnotes } from './footnotes';
+import { AdocSection } from './section';
 import { AdocTable } from './table';
 
 export type RfdBodyProps = {
@@ -40,6 +41,7 @@ export const RfdBody = ({ doc }: RfdBodyProps) => {
         options={{
           customDocument: Body,
           overrides: {
+            section: AdocSection,
             table: AdocTable,
           },
           inlineOverrides: {
