@@ -17,6 +17,10 @@ local processor = (api) {
   dir = "apps/processor"
 }
 
+local web = (api) {
+  dir = "apps/web"
+}
+
 local db = (api) {
   dir = "libs/db"
 }
@@ -36,6 +40,7 @@ hooks {
     steps {
       ["api"] = api
       ["processor"] = processor
+      ["web"] = web
       ["db"] = db
       ["jobs"] = jobs
       ["types"] = types
@@ -46,6 +51,7 @@ hooks {
     steps {
       ["api"] = api
       ["processor"] = processor
+      ["web"] = web
       ["db"] = db
       ["jobs"] = jobs
       ["types"] = types
