@@ -4,6 +4,18 @@
   "shell_header_logo_alt": "Medea Logo",
   "shell_header_logo_title": "RFDs",
 
+  "shell_menu_open": "Open menu",
+  "shell_menu_title": "Menu",
+  "shell_menu_description": "Search RFDs and change the theme.",
+  "shell_menu_all_rfds": "All RFDs",
+  "shell_menu_theme": "Theme",
+  "shell_menu_theme_light": "Light",
+  "shell_menu_theme_dark": "Dark",
+  "shell_menu_theme_system": "System",
+
+  "rfd_page_toc_title": "Contents",
+  "rfd_page_toc_description": "Jump to a section of this RFD.",
+
   "shell_footer_copyright_medea": "Medea is an open-source project and is not affiliated with any company. All trademarks are the property of their respective owners.",
   "shell_footer_copyright_talos": "Talos, Talos Linux, Talos Hypervisor, and Talos Omni are trademarks or registered trademarks of Sidero Labs, Inc., or its subsidiaries in the US and other countries. We are not affiliated with, endorsed by or sponsored by Sidero Labs, Inc.",
 

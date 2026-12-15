@@ -28,7 +28,14 @@ const matches = (rfd: RfdWithoutContent, query: string) => {
   return !q || pad(rfd.rfdNumber).includes(q) || (rfd.title ?? '').toLowerCase().includes(q);
 };
 
-export const RfdSearch = () => {
+export type RfdSearchProps = {
+  /** Called after picking an RFD, e.g. to close the menu the search lives in. */
+  onNavigate?: () => void;
+  /** Whether ⌘K focuses this search. Only one mounted instance should claim it. */
+  shortcut?: boolean;
+};
+
+export const RfdSearch = ({ onNavigate, shortcut = true }: RfdSearchProps) => {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   // The popup sizes itself to its anchor. By default that's the bare <input>, which leaves
@@ -47,6 +54,7 @@ export const RfdSearch = () => {
 
   // ⌘K / Ctrl+K focuses the search from anywhere.
   useEffect(() => {
+    if (!shortcut) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -55,7 +63,7 @@ export const RfdSearch = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [shortcut]);
 
   return (
     <Combobox<RfdWithoutContent>
@@ -67,6 +75,7 @@ export const RfdSearch = () => {
         if (!rfd) return;
         void navigate({ to: '/rfd/$num', params: { num: String(rfd.rfdNumber) } });
         inputRef.current?.blur();
+        onNavigate?.();
       }}
       itemToStringLabel={label}
       isItemEqualToValue={(a, b) => a.rfdNumber === b.rfdNumber}

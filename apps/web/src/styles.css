@@ -145,3 +145,10 @@
     @apply font-sans;
   }
 }
+
+@layer components {
+  /* Clear the sticky contents bar (RfdMobileToc) when jumping to a heading. */
+  .rfd-content :is(h2, h3, h4, h5, h6)[id] {
+    scroll-margin-top: 4rem;
+  }
+}

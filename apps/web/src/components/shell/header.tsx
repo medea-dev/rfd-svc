@@ -2,13 +2,14 @@ import { Button } from '#/components/ui/button';
 import { Separator } from '#/components/ui/separator';
 import { ModeToggle } from './theme-button';
 import { RfdSearch } from './rfd-search';
+import { MobileMenu } from './mobile-menu';
 import { Link } from '@tanstack/react-router';
 import { m } from '#/paraglide/messages';
 
 export const Header = () => {
   return (
     <div className="flex h-16 items-center px-4">
-      <div className="grid grid-cols-3 justify-center gap-2 items-center justify-between w-full">
+      <div className="flex md:grid md:grid-cols-3 gap-2 items-center justify-between w-full">
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
@@ -39,12 +40,15 @@ export const Header = () => {
           </Button>
         </div>
 
-        <div className="flex items-center justify-center gap-2">
+        <div className="hidden md:flex items-center justify-center gap-2">
           <RfdSearch />
         </div>
 
         <div className="flex items-center justify-end gap-2">
-          <ModeToggle />
+          <div className="hidden md:contents">
+            <ModeToggle />
+          </div>
+          <MobileMenu />
         </div>
       </div>
     </div>

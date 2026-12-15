@@ -1,6 +1,38 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+
+/** The current section's id, for things that need it as React state (the mobile contents bar). */
+const createStore = () => {
+  let value: string | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    set: (next: string | null) => {
+      value = next;
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+};
+
+const ScrollSpyContext = createContext<ReturnType<typeof createStore> | null>(null);
+
+/**
+ * The id of the section being read, as `ScrollSpy` marks it. Only components
+ * that call this re-render on a section change, not the document.
+ */
+export const useCurrentSection = () => {
+  const store = useContext(ScrollSpyContext);
+  return useSyncExternalStore(
+    store?.subscribe ?? (() => () => {}),
+    () => store?.get() ?? null,
+    () => null,
+  );
+};
 
 /** Section wrappers and their headings in oxide's markup: `.sect1 > h2[id]`, … */
 const SECTION = '.sect1, .sect2, .sect3, .sect4, .sect5';
@@ -25,6 +57,7 @@ export const ACTIVE_LINE = 0.25;
  */
 export const ScrollSpy = ({ children }: { children: ReactNode }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const [store] = useState(createStore);
 
   useEffect(() => {
     const root = ref.current;
@@ -86,6 +119,7 @@ export const ScrollSpy = ({ children }: { children: ReactNode }) => {
       const id = currentId();
       if (id === current) return;
       current = id;
+      store.set(id);
       for (const entry of root.querySelectorAll<HTMLElement>('[data-toc-id]')) {
         if (entry.getAttribute('data-toc-id') === id) {
           entry.setAttribute('aria-current', 'location');
@@ -106,14 +140,16 @@ export const ScrollSpy = ({ children }: { children: ReactNode }) => {
       window.removeEventListener('resize', schedule);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [store]);
 
   return (
-    <div
-      ref={ref}
-      className="contents"
-    >
-      {children}
-    </div>
+    <ScrollSpyContext value={store}>
+      <div
+        ref={ref}
+        className="contents"
+      >
+        {children}
+      </div>
+    </ScrollSpyContext>
   );
 };
