@@ -38,6 +38,9 @@ importers:
       octokit:
         specifier: ^5.0.7
         version: 5.0.7
+      zod:
+        specifier: ^4.6.6
+        version: 4.6.6
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: ^2.0.0-rc.10

@@ -1,23 +1,40 @@
+import { RfdIndexPage, RfdIndexPagePending } from '#/components/rfd-index';
 import { Shell } from '#/components/shell';
+import { listRfdsOptions } from '#/lib/queries/rfds';
+import { parseRfdSearch } from '#/lib/rfd-filters';
 import { m } from '#/paraglide/messages';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/')({
   component: Home,
+  pendingComponent: Pending,
+  validateSearch: parseRfdSearch,
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps, context }) => context.queryClient.ensureQueryData(listRfdsOptions(deps)),
   head: () => ({
     meta: [{ title: m.page_index_head_title() }],
   }),
 });
 
 function Home() {
+  const filters = Route.useSearch();
+  const { data: rfds } = useSuspenseQuery(listRfdsOptions(filters));
+
   return (
     <Shell>
-      <div className="p-8">
-        <h1 className="text-4xl font-bold">Welcome to TanStack Start</h1>
-        <p className="mt-4 text-lg">
-          Edit <code>src/routes/index.tsx</code> to get started.
-        </p>
-      </div>
+      <RfdIndexPage
+        rfds={rfds}
+        filters={filters}
+      />
+    </Shell>
+  );
+}
+
+function Pending() {
+  return (
+    <Shell>
+      <RfdIndexPagePending />
     </Shell>
   );
 }

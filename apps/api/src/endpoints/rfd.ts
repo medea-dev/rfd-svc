@@ -1,9 +1,26 @@
 import { createDb, getRfd, listRfds } from '@medea/rfd-db';
+import { RFD_SORTS, SORT_DIRS, type RfdFilters } from '@medea/rfd-types';
 import { Context } from 'hono';
+import { z } from 'zod';
+
+const filterValue = z.string().trim().min(1).max(320).optional();
+
+/** `GET /rfds`'s query string. Unknown params are ignored; bad values are a 400. */
+const listRfdsQuery = z.object({
+  label: filterValue,
+  author: filterValue,
+  sort: z.enum(RFD_SORTS).optional(),
+  dir: z.enum(SORT_DIRS).optional(),
+}) satisfies z.ZodType<RfdFilters>;
 
 export const handleListRfds = async (c: Context<{ Bindings: Env }>) => {
+  const query = listRfdsQuery.safeParse(c.req.query());
+  if (!query.success) {
+    return c.json({ error: 'Invalid query', issues: z.flattenError(query.error).fieldErrors }, 400);
+  }
+
   const db = createDb(c.env.DB);
-  const rfds = await listRfds(db);
+  const rfds = await listRfds(db, query.data);
   return c.json(rfds);
 };
 

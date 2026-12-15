@@ -1,5 +1,12 @@
-import type { RfdAuthor, RfdWithRaw, RfdWithoutContent } from '@medea/rfd-types';
-import { desc, eq, sql } from 'drizzle-orm';
+import {
+  DEFAULT_DIR,
+  type RfdAuthor,
+  type RfdFilters,
+  type RfdSort,
+  type RfdWithRaw,
+  type RfdWithoutContent,
+} from '@medea/rfd-types';
+import { and, asc, desc, eq, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import type { Database } from '../client.ts';
 import { rfd } from '../schema/rfds.ts';
@@ -67,13 +74,54 @@ const rfdFields = {
 const toRfd = <T extends { createdAt: Date }>({ createdAt, ...row }: T) =>
   compact({ ...row, createdAt: createdAt.toISOString() });
 
-/** every rfd at its current revision, newest first. */
-export async function listRfds(db: Database): Promise<RfdWithoutContent[]> {
+/** the current revision's first-listed author, which sorting by author uses. */
+const firstAuthorOfCurrentRevision = sql`(
+  select ${rfdRevisionAuthor.name} from ${rfdRevisionAuthor}
+  where ${rfdRevisionAuthor.revisionId} = ${rfdRevision.id} and ${rfdRevisionAuthor.position} = 0
+)`;
+
+/**
+ * every rfd at its current revision, newest first by default. filters and sorting apply to
+ * that revision: an old draft's labels don't make an rfd match.
+ */
+export async function listRfds(db: Database, filters: RfdFilters = {}): Promise<RfdWithoutContent[]> {
+  const conditions: SQL[] = [];
+  // labels and emails are stored lowercased, so these are exact, indexed matches.
+  const label = filters.label?.trim().toLowerCase();
+  if (label) {
+    conditions.push(sql`exists (
+      select 1 from ${rfdRevisionLabel}
+      where ${rfdRevisionLabel.revisionId} = ${rfdRevision.id} and ${rfdRevisionLabel.label} = ${label}
+    )`);
+  }
+  const author = filters.author?.trim().toLowerCase();
+  if (author) {
+    conditions.push(sql`exists (
+      select 1 from ${rfdRevisionAuthor}
+      where ${rfdRevisionAuthor.revisionId} = ${rfdRevision.id} and ${rfdRevisionAuthor.email} = ${author}
+    )`);
+  }
+
+  const sort = filters.sort ?? 'number';
+  const by = (expr: SQLWrapper) => ((filters.dir ?? DEFAULT_DIR[sort]) === 'asc' ? asc(expr) : desc(expr));
+  // missing values sort last in both directions; number breaks ties.
+  const orderBy: Record<RfdSort, SQL[]> = {
+    number: [by(rfd.number)],
+    updated: [sql`${rfdRevision.committedAt} is null`, by(rfdRevision.committedAt), desc(rfd.number)],
+    title: [sql`${rfdRevision.title} is null`, by(sql`${rfdRevision.title} collate nocase`), desc(rfd.number)],
+    author: [
+      sql`${firstAuthorOfCurrentRevision} is null`,
+      by(sql`${firstAuthorOfCurrentRevision} collate nocase`),
+      desc(rfd.number),
+    ],
+  };
+
   const rows = await db
     .select(rfdFields)
     .from(rfd)
     .innerJoin(rfdRevision, eq(rfdRevision.id, currentRevisionId(db)))
-    .orderBy(desc(rfd.number));
+    .where(and(...conditions))
+    .orderBy(...orderBy[sort]);
   return rows.map(toRfd);
 }
 
