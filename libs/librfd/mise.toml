@@ -1,0 +1,11 @@
+[tasks.typecheck]
+extends = "typecheck"
+
+[tasks.lint]
+extends = "lint"
+
+[tasks.fmt]
+extends = "fmt"
+
+[tasks.fmt-check]
+extends = "fmt-check"

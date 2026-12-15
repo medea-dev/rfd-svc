@@ -24,7 +24,7 @@ github.webhooks.on('push', async ({ id, payload }) => {
           sha: head_commit.id,
           rfd,
           webhookDeliveryId: id,
-          committedAt: new Date(head_commit.timestamp),
+          committedAt: head_commit.timestamp,
         }) as ProcessRfdJob,
     )
     .map(

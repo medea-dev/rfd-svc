@@ -20,7 +20,7 @@ port = { auto = true, base = 3000 }
 ready_cmd = "curl -fsS http://127.0.0.1:$API_PORT"
 
 [monorepo]
-config_roots = ["apps/api", "apps/processor", "libs/db", "libs/jobs", "libs/types"]
+config_roots = ["apps/api", "apps/processor", "libs/db", "libs/jobs", "libs/librfd", "libs/types"]
 
 [task_templates."dev:vite"]
 usage = '''

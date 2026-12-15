@@ -1,12 +1,40 @@
 import { type JobOf } from '@medea/rfd-jobs';
 import { getGithub } from '../github.ts';
 import type { RfdAuthor } from '@medea/rfd-types';
+import { getAttr, getAuthorLine, getTitle, getTitleLine, parseAuthors, parseLabels } from '@medea/librfd';
+import { createDb, upsertRfd } from '@medea/rfd-db';
 
 const RFD_FILES = ['README.adoc', 'README.md'];
 
 export async function processRfd(job: JobOf<'process-rfd'>, env: Env) {
+  const db = createDb(env.DB);
+
   const rfd = await fetchRfd(job, env);
-  console.log('processRfd', { rfd, job });
+  if (!rfd) throw new Error(`RFD ${job.rfd} not found in ${job.owner}/${job.repository}@${job.sha}`);
+
+  switch (rfd.kind) {
+    case 'found':
+      const parsed = parseRfd(rfd.content!);
+      const storedId = await upsertRfd(db, {
+        number: job.rfd,
+        authors: parsed.authorList,
+        labels: parsed.labels,
+        revision: {
+          branch: job.branch,
+          sha: rfd.blobSha ?? '',
+          title: parsed.title,
+          discussion: parsed.discussion,
+          state: parsed.state,
+          commitSha: job.sha,
+          content: rfd.content ?? '',
+          committedAt: job.committedAt,
+        },
+      });
+
+      console.log(
+        `Processed RFD ${job.rfd} in ${job.owner}/${job.repository}@${job.sha}, stored revision id=${storedId}`,
+      );
+  }
 }
 
 export const rfdDir = (rfd: number) => `rfd/${String(rfd).padStart(4, '0')}`;
@@ -66,4 +94,17 @@ export type ParsedRfd = {
   /** `authors` split into people, for filtering and sorting. */
   authorList: RfdAuthor[];
   labels: string[];
+};
+
+export const parseRfd = (content: string): ParsedRfd => {
+  // getAuthorLine assumes a title line exists, so guard it.
+  const authors = getAttr(content, 'authors') || (getTitleLine(content) ? getAuthorLine(content) || null : null);
+  return {
+    title: getTitle(content),
+    state: getAttr(content, 'state') || null,
+    discussion: getAttr(content, 'discussion') || null,
+    authors,
+    authorList: authors ? parseAuthors(authors) : [],
+    labels: parseLabels(getAttr(content, 'labels') ?? ''),
+  };
 };

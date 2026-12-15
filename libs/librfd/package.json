@@ -1,0 +1,19 @@
+{
+  "name": "@medea/librfd",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@asciidoctor/core": "^4.4.0",
+    "@medea/rfd-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@medea/tsconfig": "workspace:*",
+    "typescript": "^7.0.2"
+  }
+}

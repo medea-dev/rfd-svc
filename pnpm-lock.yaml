@@ -63,6 +63,9 @@ importers:
 
   apps/processor:
     dependencies:
+      '@medea/librfd':
+        specifier: workspace:*
+        version: link:../../libs/librfd
       '@medea/rfd-db':
         specifier: workspace:*
         version: link:../../libs/db
@@ -129,6 +132,22 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  libs/librfd:
+    dependencies:
+      '@asciidoctor/core':
+        specifier: ^4.4.0
+        version: 4.4.0
+      '@medea/rfd-types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
+      '@medea/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   libs/tsconfig: {}
 
   libs/types:
@@ -141,6 +160,15 @@ importers:
         version: 7.0.2
 
 packages:
+
+  '@asciidoctor/core@4.4.0':
+    resolution: {integrity: sha512-9jSrCqFABI1rvpN/hcNEJaPxnkdtAmrqsYHxPH7phCjNNQQ3k2PfK21REgtPDPAvrwKB4XtlU5ZfQ7n72jQeqg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      highlight.js: ^11.0.0
+    peerDependenciesMeta:
+      highlight.js:
+        optional: true
 
   '@bluwy/giget-core@0.1.7':
     resolution: {integrity: sha512-6XG8TZt8DVYLuGDVSpFJaSMlNowOg5RGecvWbKvlgMoqVbztUAQ3AcWq6oZ5DoCnTzNAPcO7rhkwt8ZVgrS7CQ==}
@@ -1981,6 +2009,8 @@ packages:
     resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
 
 snapshots:
+
+  '@asciidoctor/core@4.4.0': {}
 
   '@bluwy/giget-core@0.1.7':
     dependencies:

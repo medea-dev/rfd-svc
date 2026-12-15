@@ -12,6 +12,7 @@
     "typecheck": "cf workers types && tsc"
   },
   "dependencies": {
+    "@medea/librfd": "workspace:*",
     "@medea/rfd-db": "workspace:*",
     "@medea/rfd-jobs": "workspace:*",
     "@medea/rfd-types": "workspace:*",

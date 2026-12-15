@@ -18,7 +18,7 @@ export interface ProcessRfdJob {
   sha: string;
   rfd: number;
   webhookDeliveryId: string;
-  committedAt: Date;
+  committedAt: string;
 }
 
 export type Job = ProcessRfdJob;
