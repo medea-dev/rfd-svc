@@ -10,7 +10,7 @@ that hold specific concerns;
 - **[The API](./apps/api):** A RESTful API providing programmatic access to our
   RFDs over HTTP, as well as a GitHub Webhook that is used to ingest RFDs from
   [`medea-dev/rfd`](https://github.com/medea-dev/rfd) on push to `main`, or any
-  pull request with the `rfd-review` label added.
+  pull request with the `rfd-preview` label added.
 
 - **[The Processor](./apps/processor):** A background worker fed by a
   [Worker Queue](https://cloudflare.com/products/queues/) that handles the
